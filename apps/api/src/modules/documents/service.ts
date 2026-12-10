@@ -1686,6 +1686,8 @@ export async function moveDocument(input: {
       throw new HttpError(400, 'A document can only move to a project of the same workspace.');
     }
     await lockProjectDocumentActors(tx, projectId, userId);
+    // A move is a version of its own, never merged into the last text edit.
+    await tx.execute(sql`select set_config('app.document_checkpoint', 'true', true)`);
     // Both trees, in id order: two moves in opposite directions cannot deadlock.
     for (const id of [projectId, target.id].sort((a, b) => a - b)) {
       await tx.execute(sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${id})`);

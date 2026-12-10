@@ -18,15 +18,18 @@ async function setup() {
   return { api, email: owner.email, source, target };
 }
 
-// Signs up a user and puts them in each of the projects through the invite flow.
+// Signs up a user, invites them to the first project, and adds them to the others: the
+// invite makes them a member of the team.
 async function joinProjects(owner: Client, projectKeys: string[]): Promise<Client> {
   const user = await signUpTestUser();
   const api = authedApi(user.cookie);
-  for (const projectKey of projectKeys) {
-    const invite = await owner
-      .projects({ projectKey })
-      .invites.post({ email: user.email, role: 'member' });
-    await api.invites({ token: invite.data!.token }).accept.post();
+  const [first, ...rest] = projectKeys;
+  const invite = await owner
+    .projects({ projectKey: first! })
+    .invites.post({ email: user.email, role: 'member' });
+  await api.invites({ token: invite.data!.token }).accept.post();
+  for (const projectKey of rest) {
+    await owner.projects({ projectKey }).members.post({ userId: user.userId, role: 'member' });
   }
   return api;
 }
