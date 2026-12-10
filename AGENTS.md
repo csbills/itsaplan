@@ -121,6 +121,16 @@ Read the doc for what your task touches:
 | self-hosting, Coolify, Railway, Helm          | `docs/self-hosting.md`, `docs/coolify.md`, `docs/railway.md`, `docs/helm.md` |
 | the runner, external agents, MCP results      | `docs/runner.md`, `docs/agent-endpoint.md`, `docs/mcp-results.md`    |
 
+## Fork
+
+This repository is a fork that merges `upstream/main`. Read `docs/dev/fork.md` before you add a
+feature, a migration or a merge.
+
+- A fork migration goes in `packages/db/drizzle-extensions/`, never `packages/db/drizzle/`: a fork
+  row in the core table makes the migrator skip upstream migrations after the next merge.
+- A fork version of a Pro feature overrides its preview in `apps/web/src/extensions/` with the same
+  `slug`, so the URL and the side menu open the fork's page.
+
 ## Changing an AGENTS.md
 
 Read `docs/dev/agents-md.md` first. A line belongs here only if an agent would otherwise break a

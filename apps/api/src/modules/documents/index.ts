@@ -2,7 +2,7 @@ import { documentCollaborationRoutes } from './collaboration-routes';
 import { Elysia, t } from 'elysia';
 import { authContext } from '#shared/auth-context';
 import { assertPermission, getProjectAccess, requireUser } from '#shared/access';
-import { assertProjectReachable, guards } from '#shared/guards';
+import { assertReachable, guards } from '#shared/guards';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
 import { getProjectById } from '#modules/projects/service';
@@ -144,7 +144,7 @@ export const documentRoutes = new Elysia({
           const target = await getProjectById((body as { projectId: number }).projectId);
           if (!target) throw new HttpError(404, 'Project not found');
           await assertPermission(target.id, user, 'documents', 'create');
-          await assertProjectReachable(target.id, request, 'documents');
+          assertReachable(target, request, 'documents');
           return { target };
         },
       };

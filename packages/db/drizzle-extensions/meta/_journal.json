@@ -8,6 +8,13 @@
       "when": 1796800000000,
       "tag": "0000_agent_workflows",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796945978058,
+      "tag": "0001_document_move",
+      "breakpoints": true
     }
   ]
 }

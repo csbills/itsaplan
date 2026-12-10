@@ -65,6 +65,21 @@ if (!locked) {
   await migrationClient`select pg_advisory_lock(${MIGRATION_LOCK_KEY})`;
 }
 
+// Drizzle applies only the core migrations dated after the newest row of its table. A row
+// no core journal entry matches was written by a fork migration that sat in ./drizzle, and
+// it would hide every upstream migration dated before it. Fork migrations belong in
+// ./drizzle-extensions, so such a row is dropped.
+const coreDates = readJournal(migrationsFolder).entries.map((e: { when: number }) => e.when);
+const [coreTable] = await migrationClient<{ exists: boolean }[]>`
+  select to_regclass('drizzle.__drizzle_migrations') is not null as exists
+`;
+if (coreTable?.exists) {
+  const dropped = await migrationClient`
+    delete from drizzle.__drizzle_migrations where not (created_at = any(${coreDates}::bigint[]))
+  `;
+  if (dropped.count > 0) console.log(`🧹 Dropped ${dropped.count} core row(s) of fork migrations`);
+}
+
 // A dump of the database as this release found it, so an operator who has to go back
 // to the previous release has something to restore. Taken before anything is applied,
 // and a failure stops the startup: a migration that runs without one cannot be undone.
