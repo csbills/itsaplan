@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Copy, Ellipsis } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
+import type { Project } from '@/lib/api/endpoints/projects';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +17,7 @@ import DocumentIconButton from '../DocumentIconButton';
 import DocumentMoveDialog from '../DocumentMoveDialog';
 import DocumentOptionsActiveItems from './DocumentOptionsActiveItems';
 import DocumentPinItem from './DocumentPinItem';
+import DocumentProjectMoveDialog from './DocumentProjectMoveDialog';
 import DocumentOptionsArchivedItems from './DocumentOptionsArchivedItems';
 import DocumentReadMenuItems from './DocumentReadMenuItems';
 
@@ -35,6 +37,7 @@ export default function DocumentOptionsMenu({
   onCreateChild,
   onDuplicate,
   onMove,
+  onMoveToProject,
   onLockChange,
   onArchive,
   onRestore,
@@ -57,6 +60,7 @@ export default function DocumentOptionsMenu({
   onCreateChild: () => void;
   onDuplicate: () => void;
   onMove: (move: DocumentPlacement, parent: ProjectDocumentSummary | null) => void;
+  onMoveToProject: (project: Project) => void;
   onLockChange: (locked: boolean) => void;
   onArchive: () => void;
   onRestore: () => void;
@@ -66,6 +70,7 @@ export default function DocumentOptionsMenu({
   const t = useTranslations('documents');
   const [exportOpen, setExportOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [projectMoveOpen, setProjectMoveOpen] = useState(false);
   const archived = document.archivedAt !== null;
 
   const readItems = (
@@ -116,6 +121,7 @@ export default function DocumentOptionsMenu({
               onStickyToolbarChange={onStickyToolbarChange}
               onCreateChild={onCreateChild}
               onMove={() => setMoveOpen(true)}
+              onMoveToProject={() => setProjectMoveOpen(true)}
               onLockChange={onLockChange}
               onArchive={onArchive}
             />
@@ -140,6 +146,16 @@ export default function DocumentOptionsMenu({
             onMove(move, parent);
           }}
           onClose={() => setMoveOpen(false)}
+        />
+      )}
+      {projectMoveOpen && (
+        <DocumentProjectMoveDialog
+          projectKey={projectKey}
+          onPick={(project) => {
+            setProjectMoveOpen(false);
+            onMoveToProject(project);
+          }}
+          onClose={() => setProjectMoveOpen(false)}
         />
       )}
     </>

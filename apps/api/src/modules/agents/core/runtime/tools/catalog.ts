@@ -409,6 +409,13 @@ export const AGENT_ACTIONS: ToolMeta[] = [
     always: false,
   },
   {
+    key: 'move_document',
+    group: 'documents',
+    label: 'Move documents',
+    description: 'Move a document and its subpages to another project.',
+    always: false,
+  },
+  {
     key: 'lock_document',
     group: 'documents',
     label: 'Lock documents',

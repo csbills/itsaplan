@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Archive, FilePlus2, FolderInput, Lock, LockOpen } from 'lucide-react';
+import { Archive, FilePlus2, FolderInput, FolderOutput, Lock, LockOpen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import DocumentStickyToolbarItem from './DocumentStickyToolbarItem';
@@ -19,6 +19,7 @@ export default function DocumentOptionsActiveItems({
   onStickyToolbarChange,
   onCreateChild,
   onMove,
+  onMoveToProject,
   onLockChange,
   onArchive,
 }: {
@@ -35,6 +36,7 @@ export default function DocumentOptionsActiveItems({
   onStickyToolbarChange: (value: boolean) => void;
   onCreateChild: () => void;
   onMove: () => void;
+  onMoveToProject: () => void;
   onLockChange: (locked: boolean) => void;
   onArchive: () => void;
 }) {
@@ -63,6 +65,12 @@ export default function DocumentOptionsActiveItems({
         >
           <FolderInput />
           {t('moveTo')}
+        </DropdownMenuItem>
+      )}
+      {canManageLifecycle && (
+        <DropdownMenuItem disabled={busy || locked} onSelect={onMoveToProject}>
+          <FolderOutput />
+          {t('moveToProject')}
         </DropdownMenuItem>
       )}
       {pinItem}

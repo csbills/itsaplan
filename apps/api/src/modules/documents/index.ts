@@ -2,9 +2,10 @@ import { documentCollaborationRoutes } from './collaboration-routes';
 import { Elysia, t } from 'elysia';
 import { authContext } from '#shared/auth-context';
 import { assertPermission, getProjectAccess, requireUser } from '#shared/access';
-import { guards } from '#shared/guards';
+import { assertProjectReachable, guards } from '#shared/guards';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
+import { getProjectById } from '#modules/projects/service';
 import { mcpImageTool, mcpTool } from '#mcp/generate';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { importAttachmentBody, rawAttachmentQuery } from '#modules/attachments/model';
@@ -48,6 +49,7 @@ import {
   documentVersionBody,
   documentIssueParams,
   duplicateDocumentBody,
+  moveDocumentBody,
   issueDocumentsParams,
   linkDocumentIssueBody,
   documentInitiativeParams,
@@ -73,6 +75,7 @@ import {
   listDocumentRevisions,
   listDocumentAssets,
   listDocuments,
+  moveDocument,
   restoreDocument,
   restoreDocumentRevision,
   setDocumentAccess,
@@ -132,6 +135,21 @@ export const documentRoutes = new Elysia({
   .use(authContext)
   .use(guards)
   .use(documentCollaborationRoutes)
+  .macro({
+    // The project a document moves to: the caller must be allowed to create documents
+    // there, on top of the delete its own project asks for.
+    documentMoveTarget(_enabled: boolean) {
+      return {
+        async resolve({ body, user, request }) {
+          const target = await getProjectById((body as { projectId: number }).projectId);
+          if (!target) throw new HttpError(404, 'Project not found');
+          await assertPermission(target.id, user, 'documents', 'create');
+          await assertProjectReachable(target.id, request, 'documents');
+          return { target };
+        },
+      };
+    },
+  })
   .get(
     '/projects/:projectKey/documents',
     async ({ project, query, user }) =>
@@ -915,6 +933,40 @@ export const documentRoutes = new Elysia({
         summary: 'Duplicate a document',
         description: 'Copy a document and its appearance into a new document that you own.',
         ...mcpTool('duplicate_document'),
+      },
+    },
+  )
+  .post(
+    '/projects/:projectKey/documents/:documentId/move',
+    async ({ project, user, params, body, target }) => {
+      const userId = requireUser(user).id;
+      const document = await moveDocument({
+        projectId: project.id,
+        documentId: params.documentId,
+        userId,
+        version: body.version,
+        isProjectOwner: await isProjectOwner(project.id, userId),
+        target,
+        parentId: body.parentId,
+      });
+      if (!document) throw new HttpError(404, 'Document not found');
+      return document;
+    },
+    {
+      permission: ['documents', 'delete'],
+      feature: 'documents',
+      documentMoveTarget: true,
+      params: documentParams,
+      body: moveDocumentBody,
+      response: { 200: DocumentResponse, ...commonErrors, ...errors(409) },
+      detail: {
+        summary: 'Move a document to another project',
+        description:
+          'Move a document and its subpages to another project in the same workspace. ' +
+          'History, comments and files go with them. Links to issues and initiatives and the ' +
+          'pin are dropped. A subpage private to someone else stays here, at the root. ' +
+          OWNER_ONLY,
+        ...mcpTool('move_document'),
       },
     },
   )

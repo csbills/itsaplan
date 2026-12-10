@@ -109,6 +109,7 @@ describe('normalizeToolKeys', () => {
       'archive_document',
       'restore_document',
       'duplicate_document',
+      'move_document',
       'lock_document',
       'unlock_document',
       'export_document',

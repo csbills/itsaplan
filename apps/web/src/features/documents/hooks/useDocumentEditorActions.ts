@@ -1,9 +1,11 @@
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
+import type { Project } from '@/lib/api/endpoints/projects';
 import {
   useArchiveDocument,
   useMoveDocument,
+  useMoveDocumentToProject,
   useRestoreDocument,
   useSetDocumentAccess,
   useSetDocumentFavorite,
@@ -28,6 +30,7 @@ export function useDocumentEditorActions({
   usesSession,
   onDuplicate,
   onArchived,
+  onMovedToProject,
 }: {
   projectKey: string;
   document: ProjectDocument;
@@ -37,6 +40,7 @@ export function useDocumentEditorActions({
   usesSession: boolean;
   onDuplicate: (title: string, version: number) => Promise<void>;
   onArchived?: () => void;
+  onMovedToProject: (document: ProjectDocument, project: Project) => void;
 }) {
   const t = useTranslations('documents');
   const updateDocument = useUpdateDocument(projectKey);
@@ -44,6 +48,7 @@ export function useDocumentEditorActions({
   const setDocumentLocked = useSetDocumentLocked(projectKey);
   const archiveDocument = useArchiveDocument(projectKey);
   const moveDocument = useMoveDocument(projectKey);
+  const moveToProject = useMoveDocumentToProject(projectKey);
   const restoreDocument = useRestoreDocument(projectKey);
   const setDocumentFavorite = useSetDocumentFavorite(projectKey);
   const transferOwnership = useTransferDocumentOwnership(projectKey);
@@ -55,6 +60,7 @@ export function useDocumentEditorActions({
     setDocumentLocked.isPending ||
     archiveDocument.isPending ||
     moveDocument.isPending ||
+    moveToProject.isPending ||
     restoreDocument.isPending ||
     setDocumentFavorite.isPending;
 
@@ -128,6 +134,20 @@ export function useDocumentEditorActions({
           onArchived?.();
         },
       );
+    },
+    // The page leaves this project, so the editor does not adopt the result.
+    moveToProject: (project: Project) => {
+      void gate.run(async () => {
+        const version = await prepareVersion();
+        if (version === null) return;
+        try {
+          const moved = await moveToProject.mutateAsync({ documentId, version, target: project });
+          toast.success(t('movedToProject', { project: project.name }));
+          onMovedToProject(moved, project);
+        } catch {
+          // The shared mutation error handler reports the failure.
+        }
+      });
     },
     duplicate: () => {
       void gate.run(async () => {

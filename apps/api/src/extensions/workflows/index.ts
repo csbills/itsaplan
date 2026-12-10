@@ -149,7 +149,7 @@ export const agentWorkflowRoutes = new Elysia({
         workflowId: params.workflowId,
         triggerId: body.triggerId ?? null,
         triggerType: 'manual',
-        triggerSummary: `Manual run by ${caller.name}`,
+        triggerSummary: `Manual run by ${user?.name ?? caller.id}`,
         issueId: body.issueId ?? null,
         inputPrompt: body.prompt ?? '',
         actorUserId: caller.id,

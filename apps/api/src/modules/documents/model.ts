@@ -135,6 +135,22 @@ export const duplicateDocumentBody = t.Object({
   parentId: t.Optional(t.Nullable(t.Integer({ minimum: 1 }))),
 });
 
+export const moveDocumentBody = t.Object({
+  version: t.Integer({ minimum: 1 }),
+  projectId: t.Integer({
+    minimum: 1,
+    description: 'Target project id from list_projects, in the same workspace.',
+  }),
+  parentId: t.Optional(
+    t.Nullable(
+      t.Integer({
+        minimum: 1,
+        description: 'Parent document in the target project. Omit or null for its root.',
+      }),
+    ),
+  ),
+});
+
 export const updateDocumentPreferenceBody = t.Object({
   isFavorite: t.Boolean(),
 });

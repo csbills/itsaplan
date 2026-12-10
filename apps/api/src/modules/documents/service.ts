@@ -1,13 +1,18 @@
 import {
   db,
   documentAsset,
+  documentCollaboration,
   documentComment,
+  notification,
   project,
   projectDocument,
+  projectDocumentInitiative,
+  projectDocumentIssue,
   projectDocumentMember,
   projectDocumentPreference,
   projectDocumentRevision,
   projectMember,
+  team,
 } from '@repo/db';
 import {
   getTableColumns,
@@ -19,6 +24,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  notInArray,
   or,
   sql,
 } from 'drizzle-orm';
@@ -1650,6 +1656,157 @@ export async function duplicateDocument(input: {
     await Promise.all(copiedObjectKeys.map(deleteAttachmentObject));
     throw error;
   }
+}
+
+// Moves a page and its subpages to another project of the same workspace. History,
+// comments, files and favorites go with them. Links to issues and initiatives and the
+// pin stay behind. A subpage private to someone else stays in the source project, at
+// its root.
+export async function moveDocument(input: {
+  projectId: number;
+  documentId: number;
+  userId: string;
+  version: number;
+  isProjectOwner: boolean;
+  target: { id: number; teamId: number; key: string };
+  parentId?: number | null;
+}): Promise<DocumentRow | null> {
+  const { projectId, documentId, userId, target } = input;
+  const parentId = input.parentId ?? null;
+  if (target.id === projectId) {
+    throw new HttpError(400, 'The document is already in this project.');
+  }
+  return db.transaction(async (tx) => {
+    const workspaces = await tx
+      .selectDistinct({ workspaceId: team.workspaceId })
+      .from(project)
+      .innerJoin(team, eq(team.id, project.teamId))
+      .where(inArray(project.id, [projectId, target.id]));
+    if (workspaces.length !== 1) {
+      throw new HttpError(400, 'A document can only move to a project of the same workspace.');
+    }
+    await lockProjectDocumentActors(tx, projectId, userId);
+    // Both trees, in id order: two moves in opposite directions cannot deadlock.
+    for (const id of [projectId, target.id].sort((a, b) => a - b)) {
+      await tx.execute(sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${id})`);
+    }
+    await tx.execute(
+      sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${documentId} and ${projectDocument.projectId} = ${projectId} for update`,
+    );
+    const current = await ownedDocument(tx, projectId, documentId, userId, input.isProjectOwner);
+    if (!current) return null;
+    assertExpectedVersion(current, input.version);
+    assertActive(current);
+    assertUnlocked(current);
+    await assertValidParent(tx, target.id, null, parentId, userId);
+
+    const ids = await documentSubtreeIds(tx, projectId, documentId, userId);
+    const staying = await tx
+      .select({ id: projectDocument.id })
+      .from(projectDocument)
+      .where(
+        and(
+          eq(projectDocument.projectId, projectId),
+          inArray(projectDocument.parentId, ids),
+          notInArray(projectDocument.id, ids),
+        ),
+      );
+    for (const row of staying) {
+      await tx
+        .update(projectDocument)
+        .set({
+          parentId: null,
+          position: await nextPosition(tx, projectId, null),
+          updatedByUserId: userId,
+          updatedAt: sql`now()`,
+          version: sql`${projectDocument.version} + 1`,
+        })
+        .where(eq(projectDocument.id, row.id));
+    }
+
+    await tx.delete(projectDocumentIssue).where(inArray(projectDocumentIssue.documentId, ids));
+    await tx
+      .delete(projectDocumentInitiative)
+      .where(inArray(projectDocumentInitiative.documentId, ids));
+    // Open editors rejoin from the page in its new project.
+    await tx.delete(documentCollaboration).where(inArray(documentCollaboration.documentId, ids));
+    await tx
+      .update(notification)
+      .set({ projectId: target.id })
+      .where(inArray(notification.documentId, ids));
+
+    // A file URL names the project, so the URLs of every moved page's files are pointed
+    // at the target, in whichever moved page shows them.
+    const retarget = <T>(value: T): T =>
+      ids.reduce(
+        (rewritten, id) =>
+          rewriteAssetUrls(
+            rewritten,
+            id,
+            (_match, mediaPrefix, publicId) =>
+              `${mediaPrefix ?? ''}${documentAssetPath(target, id, publicId)}`,
+          ),
+        value,
+      );
+    const position = await nextPosition(tx, target.id, parentId);
+    const rows = await tx.select().from(projectDocument).where(inArray(projectDocument.id, ids));
+    let moved: typeof projectDocument.$inferSelect | undefined;
+    for (const row of rows) {
+      const [updated] = await tx
+        .update(projectDocument)
+        .set({
+          projectId: target.id,
+          ...(row.id === documentId ? { parentId, position } : {}),
+          content: retarget(row.content),
+          contentJson: retarget(row.contentJson),
+          isPinned: false,
+          pinPosition: null,
+          updatedByUserId: userId,
+          updatedAt: sql`now()`,
+          version: sql`${projectDocument.version} + 1`,
+        })
+        .where(eq(projectDocument.id, row.id))
+        .returning();
+      if (row.id === documentId) moved = updated;
+      if (row.isPrivate) {
+        const members = await memberIdsOf(tx, row.id);
+        if (members.length > 0 && row.ownerUserId) {
+          await replaceMembers(
+            tx,
+            row.id,
+            await sharedMemberIds(target.id, row.ownerUserId, members, members),
+          );
+        }
+      }
+    }
+
+    const revisions = await tx
+      .select({
+        id: projectDocumentRevision.id,
+        content: projectDocumentRevision.content,
+        contentJson: projectDocumentRevision.contentJson,
+      })
+      .from(projectDocumentRevision)
+      .where(
+        and(
+          inArray(projectDocumentRevision.documentId, ids),
+          or(
+            ilike(projectDocumentRevision.content, '%/assets/%'),
+            sql`${projectDocumentRevision.contentJson}::text ilike '%/assets/%'`,
+          ),
+        ),
+      );
+    for (const revision of revisions) {
+      await tx
+        .update(projectDocumentRevision)
+        .set({
+          content: retarget(revision.content),
+          contentJson: retarget(revision.contentJson),
+        })
+        .where(eq(projectDocumentRevision.id, revision.id));
+    }
+    return mapDocumentForUser(tx, moved!, userId);
+  });
 }
 
 export async function setDocumentPreference(

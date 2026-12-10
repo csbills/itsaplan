@@ -266,6 +266,17 @@ export const duplicateDocument = (
     body: JSON.stringify(input),
   });
 
+// Moves the page and its subpages to another project of the same workspace.
+export const moveDocumentToProject = (
+  projectKey: string,
+  documentId: number,
+  input: { version: number; projectId: number; parentId?: number | null },
+) =>
+  request<ProjectDocument>(`/projects/${projectKey}/documents/${documentId}/move`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+
 export const setDocumentFavorite = (projectKey: string, documentId: number, isFavorite: boolean) =>
   request<{ isFavorite: boolean }>(`/projects/${projectKey}/documents/${documentId}/preferences`, {
     method: 'PATCH',

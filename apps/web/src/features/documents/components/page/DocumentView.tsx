@@ -144,6 +144,7 @@ export default function DocumentView({
       onBack={onBack}
       onCreate={(parentId, isPrivate) => void create(parentId, isPrivate)}
       onDuplicate={duplicate}
+      onMovedToProject={(moved, target) => router.push(documentPath(target.ref, moved.id))}
       onDelete={async (version) => {
         await deleteDocument.mutateAsync({ documentId: document.id, version });
         onDeleted();

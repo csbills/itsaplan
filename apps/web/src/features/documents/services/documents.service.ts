@@ -20,6 +20,7 @@ import {
   unlinkDocumentInitiative,
   createDocument,
   duplicateDocument,
+  moveDocumentToProject,
   setDocumentAccess,
   transferDocumentOwnership,
   listDocumentAccessCandidates,
@@ -196,6 +197,28 @@ export function useDuplicateDocument(projectKey: string | null) {
       if (!projectKey) return;
       qc.setQueryData<ProjectDocument>(qk.document(projectKey, document.id), document);
       invalidateLists(qc, projectKey);
+    },
+  });
+}
+
+// The target is named by its ref: the page opens there once it has moved.
+export function useMoveDocumentToProject(projectKey: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      documentId,
+      version,
+      target,
+    }: {
+      documentId: number;
+      version: number;
+      target: { id: number; ref: string };
+    }) => moveDocumentToProject(projectKey!, documentId, { version, projectId: target.id }),
+    onSuccess: (document, { target }) => {
+      if (!projectKey) return;
+      qc.setQueryData<ProjectDocument>(qk.document(target.ref, document.id), document);
+      invalidateLists(qc, projectKey);
+      invalidateLists(qc, target.ref);
     },
   });
 }
