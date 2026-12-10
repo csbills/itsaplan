@@ -151,7 +151,11 @@ describe('agent workflows', () => {
     await markRunSuccess(step1RunId, 'Implemented v1', { inputTokens: 100, outputTokens: 50 });
 
     const afterStep1 = (
-      await api.projects({ projectKey })['agent-workflows']({ workflowId: wf.id }).runs({ runId }).get()
+      await api
+        .projects({ projectKey })
+        ['agent-workflows']({ workflowId: wf.id })
+        .runs({ runId })
+        .get()
     ).data!;
     expect(afterStep1.status).toBe('running');
     expect(afterStep1.steps).toHaveLength(2);
@@ -166,7 +170,11 @@ describe('agent workflows', () => {
     );
 
     const afterSendBack = (
-      await api.projects({ projectKey })['agent-workflows']({ workflowId: wf.id }).runs({ runId }).get()
+      await api
+        .projects({ projectKey })
+        ['agent-workflows']({ workflowId: wf.id })
+        .runs({ runId })
+        .get()
     ).data!;
     expect(afterSendBack.status).toBe('running');
     expect(afterSendBack.steps).toHaveLength(3);
@@ -191,7 +199,11 @@ describe('agent workflows', () => {
     });
 
     const afterRound2 = (
-      await api.projects({ projectKey })['agent-workflows']({ workflowId: wf.id }).runs({ runId }).get()
+      await api
+        .projects({ projectKey })
+        ['agent-workflows']({ workflowId: wf.id })
+        .runs({ runId })
+        .get()
     ).data!;
     expect(afterRound2.steps).toHaveLength(4);
     const review2RunId = afterRound2.steps[3]!.agentRunId!;
@@ -203,7 +215,11 @@ describe('agent workflows', () => {
     });
 
     const completed = (
-      await api.projects({ projectKey })['agent-workflows']({ workflowId: wf.id }).runs({ runId }).get()
+      await api
+        .projects({ projectKey })
+        ['agent-workflows']({ workflowId: wf.id })
+        .runs({ runId })
+        .get()
     ).data!;
     expect(completed.status).toBe('completed');
     expect(completed.totalInputTokens).toBe(390);
@@ -219,7 +235,9 @@ describe('agent workflows', () => {
       await api.projects({ projectKey })['agent-workflows'].post({
         name: 'Auto on status',
         triggers: [{ type: 'status_entered', columnId: targetCol.id }],
-        steps: [{ stepKey: 'triage', name: 'Triage', agentId: workerAgentId, prompt: 'Triage issue' }],
+        steps: [
+          { stepKey: 'triage', name: 'Triage', agentId: workerAgentId, prompt: 'Triage issue' },
+        ],
       })
     ).data!;
 

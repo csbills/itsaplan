@@ -115,7 +115,8 @@ export default function WorkflowCanvas({
           id: `edge-step-${step.stepKey}-${nextStep.stepKey}`,
           source: nodeId,
           target: `step-${nextStep.stepKey}`,
-          animated: state?.status === 'completed' && stepStates.get(nextStep.stepKey)?.status === 'running',
+          animated:
+            state?.status === 'completed' && stepStates.get(nextStep.stepKey)?.status === 'running',
           markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
           style: { strokeWidth: 1.5 },
         });

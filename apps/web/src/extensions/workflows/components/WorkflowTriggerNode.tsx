@@ -44,10 +44,7 @@ export default function WorkflowTriggerNode({ data }: NodeProps<WorkflowTriggerN
           <span className="truncate">{typeLabel}</span>
         </span>
         {data.color && (
-          <span
-            className="size-2 shrink-0 rounded-full"
-            style={{ backgroundColor: data.color }}
-          />
+          <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: data.color }} />
         )}
       </div>
       <p className="mt-1.5 truncate text-sm font-medium text-foreground" dir="auto">

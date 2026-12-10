@@ -130,8 +130,7 @@ export default function WorkflowEditorDialog({
       .map((step, idx) => ({
         ...step,
         role: idx === 0 && step.role === 'reviewer' ? ('worker' as const) : step.role,
-        sendBackToStepKey:
-          step.sendBackToStepKey === removedKey ? null : step.sendBackToStepKey,
+        sendBackToStepKey: step.sendBackToStepKey === removedKey ? null : step.sendBackToStepKey,
       }));
     setSteps(remaining);
     setTriggers((prev) =>

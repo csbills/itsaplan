@@ -2,11 +2,7 @@
 // Kept free of @repo/db so unit tests run without a database.
 
 export type WorkflowTriggerType =
-  | 'manual'
-  | 'status_entered'
-  | 'issue_created'
-  | 'label_added'
-  | 'cron';
+  'manual' | 'status_entered' | 'issue_created' | 'label_added' | 'cron';
 
 export type WorkflowStepRole = 'worker' | 'reviewer';
 export type WorkflowMaxRoundsBehavior = 'fail' | 'continue';

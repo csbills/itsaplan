@@ -1,8 +1,4 @@
-import {
-  agentWorkflow,
-  agentWorkflowStep,
-  agentWorkflowTrigger,
-} from '@repo/db';
+import { agentWorkflow, agentWorkflowStep, agentWorkflowTrigger } from '@repo/db';
 import { HttpError } from '#shared/lib';
 import { assertPermission } from '#shared/access';
 import type { ActionExtension } from '#modules/actions/extensions';
@@ -146,9 +142,16 @@ export const workflowCopySection: CopySection = {
             const mappedLabel =
               trigger.labelId != null ? (context.maps.label.get(trigger.labelId) ?? null) : null;
             const mappedType =
-              trigger.issueTypeId != null ? (context.maps.type.get(trigger.issueTypeId) ?? null) : null;
+              trigger.issueTypeId != null
+                ? (context.maps.type.get(trigger.issueTypeId) ?? null)
+                : null;
             let nextRunAt: Date | null = null;
-            if (trigger.type === 'cron' && trigger.cron && trigger.enabled && wf.status === 'active') {
+            if (
+              trigger.type === 'cron' &&
+              trigger.cron &&
+              trigger.enabled &&
+              wf.status === 'active'
+            ) {
               try {
                 nextRunAt = nextCronRun(trigger.cron);
               } catch {

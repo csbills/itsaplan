@@ -77,7 +77,7 @@ export const workflowMessagesEn = {
       continue: 'Continue to next step',
     },
     continueConversation: 'Keep conversation thread across fix rounds',
-    sendBackBadge: 'Send back (max {count})',
+    sendBackBadge: 'Send back (max {count, number})',
     entryBadge: 'Starts at {step}',
     optionalIssue: 'Work item (optional)',
     pickIssue: 'Pick an issue',

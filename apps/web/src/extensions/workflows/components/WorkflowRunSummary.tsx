@@ -126,10 +126,10 @@ export default function WorkflowRunSummary({
                       </span>
                     )}
                   </span>
-                  <span className="w-12 shrink-0 text-end tabular-nums text-[11px] text-muted-foreground">
+                  <span className="w-12 shrink-0 text-end text-[11px] text-muted-foreground tabular-nums">
                     {formatTokens(step.inputTokens, step.outputTokens)}
                   </span>
-                  <span className="w-12 shrink-0 text-end tabular-nums text-[11px] text-muted-foreground">
+                  <span className="w-12 shrink-0 text-end text-[11px] text-muted-foreground tabular-nums">
                     {formatDuration(step.startedAt, step.finishedAt)}
                   </span>
                 </button>

@@ -122,11 +122,7 @@ export default function WorkflowRunsDock({
             : 'grid-cols-1 grid-rows-[160px_minmax(0,1fr)]',
         )}
       >
-        <WorkflowRunList
-          runs={runs}
-          selectedRunId={selectedRunId}
-          onSelectRun={onSelectRun}
-        />
+        <WorkflowRunList runs={runs} selectedRunId={selectedRunId} onSelectRun={onSelectRun} />
 
         {!runDetail && (
           <div className="col-span-full flex items-center justify-center p-6 text-xs text-muted-foreground md:col-span-2">

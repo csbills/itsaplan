@@ -26,7 +26,9 @@ export default function WorkflowActionEditor({
   const t = useTranslations('workflows.actionExtension');
   const { data: workflows = [] } = useAgentWorkflowOptionsQuery(project.project.ref);
   const currentId =
-    value && typeof value === 'object' && typeof (value as { workflowId?: unknown }).workflowId === 'number'
+    value &&
+    typeof value === 'object' &&
+    typeof (value as { workflowId?: unknown }).workflowId === 'number'
       ? String((value as { workflowId: number }).workflowId)
       : NONE_VALUE;
 

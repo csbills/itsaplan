@@ -9,10 +9,7 @@ export const workflowTriggerType = t.Union([
   t.Literal('cron'),
 ]);
 
-export const workflowRunTriggerType = t.Union([
-  workflowTriggerType,
-  t.Literal('action'),
-]);
+export const workflowRunTriggerType = t.Union([workflowTriggerType, t.Literal('action')]);
 
 export const workflowStatus = t.Union([t.Literal('active'), t.Literal('paused')]);
 

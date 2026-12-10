@@ -80,7 +80,7 @@ export const workflowMessagesPtBr: MessageTree = {
       continue: 'Seguir para o próximo passo',
     },
     continueConversation: 'Manter conversa entre rodadas de correção',
-    sendBackBadge: 'Devolver (máx. {count})',
+    sendBackBadge: 'Devolver (máx. {count, number})',
     entryBadge: 'Entra em {step}',
     optionalIssue: 'Issue (opcional)',
     pickIssue: 'Escolher issue',

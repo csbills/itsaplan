@@ -38,20 +38,16 @@ export const agentWorkflowRoutes = new Elysia({
 })
   .use(authContext)
   .use(guards)
-  .get(
-    '/projects/:projectKey/agent-workflows',
-    ({ project }) => listWorkflows(project.id),
-    {
-      permission: ['agent_schedules', 'read'],
-      response: { 200: t.Array(WorkflowResponse), ...accessErrors },
-      detail: {
-        summary: 'List agent workflows',
-        description:
-          "List the project's multi-step agent workflows with their triggers, steps, and latest run status.",
-        ...mcpTool('list_agent_workflows'),
-      },
+  .get('/projects/:projectKey/agent-workflows', ({ project }) => listWorkflows(project.id), {
+    permission: ['agent_schedules', 'read'],
+    response: { 200: t.Array(WorkflowResponse), ...accessErrors },
+    detail: {
+      summary: 'List agent workflows',
+      description:
+        "List the project's multi-step agent workflows with their triggers, steps, and latest run status.",
+      ...mcpTool('list_agent_workflows'),
     },
-  )
+  })
   .get(
     '/projects/:projectKey/agent-workflows/options',
     ({ project }) => listWorkflowOptions(project.id),
@@ -209,7 +205,8 @@ export const agentWorkflowRoutes = new Elysia({
       response: { 200: WorkflowRunDetailResponse, ...accessErrors },
       detail: {
         summary: 'Get an agent workflow run',
-        description: 'Read one workflow run with every step execution, round, feedback note, and output.',
+        description:
+          'Read one workflow run with every step execution, round, feedback note, and output.',
         ...mcpTool('get_agent_workflow_run'),
       },
     },

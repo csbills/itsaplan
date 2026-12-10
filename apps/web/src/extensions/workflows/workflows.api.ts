@@ -2,11 +2,7 @@ import { request } from '@/lib/api/core/client';
 import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 
 export type WorkflowTriggerType =
-  | 'manual'
-  | 'status_entered'
-  | 'issue_created'
-  | 'label_added'
-  | 'cron';
+  'manual' | 'status_entered' | 'issue_created' | 'label_added' | 'cron';
 
 export type WorkflowRunTriggerType = WorkflowTriggerType | 'action';
 export type WorkflowStatus = 'active' | 'paused';
@@ -14,12 +10,7 @@ export type WorkflowStepRole = 'worker' | 'reviewer';
 export type WorkflowMaxRoundsBehavior = 'fail' | 'continue';
 export type WorkflowRunStatus = 'running' | 'completed' | 'failed' | 'canceled';
 export type WorkflowStepRunStatus =
-  | 'queued'
-  | 'running'
-  | 'completed'
-  | 'sent_back'
-  | 'failed'
-  | 'canceled';
+  'queued' | 'running' | 'completed' | 'sent_back' | 'failed' | 'canceled';
 
 export interface WorkflowTrigger {
   id: number;
@@ -204,9 +195,7 @@ export const listWorkflowRuns = (projectKey: string, workflowId: number, params:
   );
 
 export const getWorkflowRun = (projectKey: string, workflowId: number, runId: number) =>
-  request<WorkflowRunDetail>(
-    `/projects/${projectKey}/agent-workflows/${workflowId}/runs/${runId}`,
-  );
+  request<WorkflowRunDetail>(`/projects/${projectKey}/agent-workflows/${workflowId}/runs/${runId}`);
 
 export const cancelWorkflowRun = (projectKey: string, workflowId: number, runId: number) =>
   request<WorkflowRunDetail>(

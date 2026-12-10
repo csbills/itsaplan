@@ -53,7 +53,7 @@ export default function WorkflowStepNode({ data }: NodeProps<WorkflowStepNodeTyp
         {data.runStatus && (
           <span className="flex shrink-0 items-center gap-1">
             {data.round != null && data.round > 1 && (
-              <span className="rounded bg-muted px-1 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+              <span className="rounded bg-muted px-1 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
                 R{data.round}
               </span>
             )}

@@ -15,7 +15,9 @@ export default function WorkflowActionSummary({
   const t = useTranslations('workflows.actionExtension');
   const { data: workflows = [] } = useAgentWorkflowOptionsQuery(project.project.ref);
   const workflowId =
-    value && typeof value === 'object' && typeof (value as { workflowId?: unknown }).workflowId === 'number'
+    value &&
+    typeof value === 'object' &&
+    typeof (value as { workflowId?: unknown }).workflowId === 'number'
       ? (value as { workflowId: number }).workflowId
       : null;
   const found = workflows.find((wf) => wf.id === workflowId);

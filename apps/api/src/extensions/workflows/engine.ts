@@ -126,8 +126,7 @@ async function enqueueStepRun(params: {
 }): Promise<number> {
   const { step, steps } = params;
   const stepIndex = steps.findIndex((s) => s.stepKey === step.stepKey);
-  const sendBackTarget =
-    step.role === 'reviewer' ? resolveSendBackTarget(steps, step) : null;
+  const sendBackTarget = step.role === 'reviewer' ? resolveSendBackTarget(steps, step) : null;
 
   const worksInProject = await agentWorksInProject(step.agentId, params.projectId);
   if (!worksInProject) {
@@ -153,7 +152,9 @@ async function enqueueStepRun(params: {
     await db
       .update(agentWorkflowRun)
       .set({ status: 'failed', error: message, finishedAt: now })
-      .where(and(eq(agentWorkflowRun.id, params.workflowRunId), eq(agentWorkflowRun.status, 'running')));
+      .where(
+        and(eq(agentWorkflowRun.id, params.workflowRunId), eq(agentWorkflowRun.status, 'running')),
+      );
     return -1;
   }
 
@@ -240,7 +241,9 @@ export async function startWorkflowRun(input: {
       status: agentWorkflow.status,
     })
     .from(agentWorkflow)
-    .where(and(eq(agentWorkflow.id, input.workflowId), eq(agentWorkflow.projectId, input.projectId)));
+    .where(
+      and(eq(agentWorkflow.id, input.workflowId), eq(agentWorkflow.projectId, input.projectId)),
+    );
 
   if (!workflow) throw new HttpError(404, 'Workflow not found');
   if (!input.manual && workflow.status !== 'active') {
@@ -710,9 +713,7 @@ async function handleIssueEvent(
     const issueId = payload?.id;
     if (typeof issueId !== 'number') continue;
     const labelIds = Array.isArray(payload.labelIds) ? payload.labelIds : [];
-    const addedLabels = Array.isArray(payload.labelChange?.added)
-      ? payload.labelChange.added
-      : [];
+    const addedLabels = Array.isArray(payload.labelChange?.added) ? payload.labelChange.added : [];
 
     for (const candidate of candidates) {
       // Prevent a workflow from retriggering itself through its own issue edits.

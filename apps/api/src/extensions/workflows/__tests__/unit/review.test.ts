@@ -35,9 +35,7 @@ describe('validateWorkflowSteps', () => {
 
   it('rejects a reviewer as the first step or sending back forward', () => {
     expect(
-      validateWorkflowSteps([
-        { stepKey: 'review', name: 'Review', agentId: 1, role: 'reviewer' },
-      ]),
+      validateWorkflowSteps([{ stepKey: 'review', name: 'Review', agentId: 1, role: 'reviewer' }]),
     ).toContain('cannot be the first step');
 
     expect(
@@ -101,7 +99,9 @@ describe('parseReviewDecision', () => {
   });
 
   it('uses text before marker when SEND_BACK has no trailing notes', () => {
-    const res = parseReviewDecision('Missing null check in service.ts\n[WORKFLOW_DECISION: SEND_BACK]');
+    const res = parseReviewDecision(
+      'Missing null check in service.ts\n[WORKFLOW_DECISION: SEND_BACK]',
+    );
     expect(res).toEqual({
       decision: 'send_back',
       notes: 'Missing null check in service.ts',

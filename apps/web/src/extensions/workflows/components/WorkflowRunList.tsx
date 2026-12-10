@@ -49,7 +49,7 @@ export default function WorkflowRunList({
           <span className="min-w-0 flex-1 truncate" dir="auto">
             {title}
           </span>
-          <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">
+          <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
             {formatDuration(run.startedAt, run.finishedAt)}
           </span>
         </button>

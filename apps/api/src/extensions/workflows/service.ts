@@ -36,12 +36,7 @@ export type WorkflowStatus = 'active' | 'paused';
 export type WorkflowRunStatus = 'running' | 'completed' | 'failed' | 'canceled';
 export type WorkflowRunTriggerType = WorkflowTriggerType | 'action';
 export type WorkflowStepRunStatus =
-  | 'queued'
-  | 'running'
-  | 'completed'
-  | 'sent_back'
-  | 'failed'
-  | 'canceled';
+  'queued' | 'running' | 'completed' | 'sent_back' | 'failed' | 'canceled';
 
 export interface WorkflowTriggerDTO {
   id: number;
@@ -179,7 +174,9 @@ async function assertWorkflowRefs(
     }
   }
 
-  const columnIds = [...new Set(triggers.map((t) => t.columnId).filter((v): v is number => v != null))];
+  const columnIds = [
+    ...new Set(triggers.map((t) => t.columnId).filter((v): v is number => v != null)),
+  ];
   if (columnIds.length > 0) {
     const found = await db
       .select({ id: projectColumn.id })
@@ -190,7 +187,9 @@ async function assertWorkflowRefs(
     }
   }
 
-  const labelIds = [...new Set(triggers.map((t) => t.labelId).filter((v): v is number => v != null))];
+  const labelIds = [
+    ...new Set(triggers.map((t) => t.labelId).filter((v): v is number => v != null)),
+  ];
   if (labelIds.length > 0) {
     const found = await db
       .select({ id: label.id })
@@ -201,7 +200,9 @@ async function assertWorkflowRefs(
     }
   }
 
-  const typeIds = [...new Set(triggers.map((t) => t.issueTypeId).filter((v): v is number => v != null))];
+  const typeIds = [
+    ...new Set(triggers.map((t) => t.issueTypeId).filter((v): v is number => v != null)),
+  ];
   if (typeIds.length > 0) {
     const found = await db
       .select({ id: issueType.id })
@@ -217,7 +218,10 @@ async function assertWorkflowRefs(
     if (trigger.type !== 'cron') continue;
     const expr = trigger.cron?.trim() ?? '';
     nextCronRun(expr);
-    if (minScheduleIntervalSeconds > 0 && minCronIntervalSeconds(expr) < minScheduleIntervalSeconds) {
+    if (
+      minScheduleIntervalSeconds > 0 &&
+      minCronIntervalSeconds(expr) < minScheduleIntervalSeconds
+    ) {
       const minutes = Math.ceil(minScheduleIntervalSeconds / 60);
       throw new HttpError(400, `A scheduled workflow runs at most once every ${minutes} minutes`);
     }
@@ -348,7 +352,7 @@ const workflowSummaryColumns = {
     select r.started_at from ${agentWorkflowRun} r
     where r.workflow_id = ${agentWorkflow.id}
     order by r.id desc limit 1
-  )`,
+  )`.mapWith(agentWorkflowRun.startedAt),
   createdAt: agentWorkflow.createdAt,
   updatedAt: agentWorkflow.updatedAt,
 };
@@ -384,7 +388,10 @@ export async function listWorkflowOptions(projectId: number): Promise<WorkflowOp
   }));
 }
 
-export async function getWorkflow(projectId: number, workflowId: number): Promise<WorkflowDTO | null> {
+export async function getWorkflow(
+  projectId: number,
+  workflowId: number,
+): Promise<WorkflowDTO | null> {
   const rows = await db
     .select(workflowSummaryColumns)
     .from(agentWorkflow)
@@ -413,7 +420,7 @@ async function replaceTriggersAndSteps(
           prompt: step.prompt?.trim() ?? '',
           role: step.role ?? 'worker',
           sendBackToStepKey:
-            (step.role ?? 'worker') === 'reviewer' ? (step.sendBackToStepKey?.trim() || null) : null,
+            (step.role ?? 'worker') === 'reviewer' ? step.sendBackToStepKey?.trim() || null : null,
           maxRounds: (step.role ?? 'worker') === 'reviewer' ? (step.maxRounds ?? 3) : 1,
           onMaxRounds: step.onMaxRounds ?? 'fail',
           continueConversation: step.continueConversation ?? true,
@@ -590,7 +597,9 @@ export async function deleteWorkflow(
   const runningRuns = await db
     .select({ id: agentWorkflowRun.id })
     .from(agentWorkflowRun)
-    .where(and(eq(agentWorkflowRun.workflowId, workflowId), eq(agentWorkflowRun.status, 'running')));
+    .where(
+      and(eq(agentWorkflowRun.workflowId, workflowId), eq(agentWorkflowRun.status, 'running')),
+    );
 
   if (runningRuns.length > 0) {
     await cancelWorkflowRunsInternal(
@@ -613,7 +622,9 @@ const runSummaryColumns = {
   triggerType: agentWorkflowRun.triggerType,
   triggerSummary: agentWorkflowRun.triggerSummary,
   issueId: agentWorkflowRun.issueId,
-  issueIdentifier: sql<string | null>`CASE WHEN ${issue.id} IS NOT NULL THEN ${project.key} || '-' || ${issue.sequenceNumber} ELSE NULL END`,
+  issueIdentifier: sql<
+    string | null
+  >`CASE WHEN ${issue.id} IS NOT NULL THEN ${project.key} || '-' || ${issue.sequenceNumber} ELSE NULL END`,
   issueTitle: issue.title,
   startedByName: user.name,
   status: agentWorkflowRun.status,
@@ -637,28 +648,26 @@ const runSummaryColumns = {
   finishedAt: agentWorkflowRun.finishedAt,
 };
 
-function mapRunSummary(
-  row: {
-    id: number;
-    workflowId: number;
-    triggerId: number | null;
-    triggerType: string;
-    triggerSummary: string;
-    issueId: number | null;
-    issueIdentifier: string | null;
-    issueTitle: string | null;
-    startedByName: string | null;
-    status: string;
-    currentStepKey: string | null;
-    currentRound: number;
-    stepRunCount: number;
-    totalInputTokens: number;
-    totalOutputTokens: number;
-    error: string | null;
-    startedAt: Date;
-    finishedAt: Date | null;
-  },
-): WorkflowRunSummaryDTO {
+function mapRunSummary(row: {
+  id: number;
+  workflowId: number;
+  triggerId: number | null;
+  triggerType: string;
+  triggerSummary: string;
+  issueId: number | null;
+  issueIdentifier: string | null;
+  issueTitle: string | null;
+  startedByName: string | null;
+  status: string;
+  currentStepKey: string | null;
+  currentRound: number;
+  stepRunCount: number;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  error: string | null;
+  startedAt: Date;
+  finishedAt: Date | null;
+}): WorkflowRunSummaryDTO {
   return {
     id: row.id,
     workflowId: row.workflowId,
@@ -754,7 +763,9 @@ export async function getWorkflowRun(
       sequence: agentWorkflowStepRun.sequence,
       round: agentWorkflowStepRun.round,
       status: agentWorkflowStepRun.status,
-      agentExecState: sql<string | null>`CASE WHEN ${agentRun.id} IS NOT NULL THEN ${executionState} ELSE NULL END`,
+      agentExecState: sql<
+        string | null
+      >`CASE WHEN ${agentRun.id} IS NOT NULL THEN ${executionState} ELSE NULL END`,
       taskPrompt: agentWorkflowStepRun.taskPrompt,
       feedbackNotes: agentWorkflowStepRun.feedbackNotes,
       output: agentWorkflowStepRun.output,
@@ -810,7 +821,9 @@ async function cancelWorkflowRunsInternal(
   const updated = await db
     .update(agentWorkflowRun)
     .set({ status: 'canceled', finishedAt: now })
-    .where(and(inArray(agentWorkflowRun.id, workflowRunIds), eq(agentWorkflowRun.status, 'running')))
+    .where(
+      and(inArray(agentWorkflowRun.id, workflowRunIds), eq(agentWorkflowRun.status, 'running')),
+    )
     .returning({ id: agentWorkflowRun.id });
   if (updated.length === 0) return 0;
 
@@ -826,9 +839,7 @@ async function cancelWorkflowRunsInternal(
     )
     .returning({ agentRunId: agentWorkflowStepRun.agentRunId });
 
-  const agentRunIds = stepRuns
-    .map((s) => s.agentRunId)
-    .filter((id): id is number => id != null);
+  const agentRunIds = stepRuns.map((s) => s.agentRunId).filter((id): id is number => id != null);
   if (agentRunIds.length > 0) {
     const canceledAgentRuns = await db
       .update(agentRun)
