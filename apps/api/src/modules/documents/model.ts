@@ -134,11 +134,13 @@ export const moveDocumentToProjectBody = t.Object({
     minimum: 1,
     description: 'Target project id from list_projects, in the same workspace.',
   }),
-  parentId: t.Nullable(
-    t.Integer({
-      minimum: 1,
-      description: 'Parent document in the target project. Null for its top level.',
-    }),
+  parentId: t.Optional(
+    t.Nullable(
+      t.Integer({
+        minimum: 1,
+        description: 'Parent document in the target project. Omit or null for its top level.',
+      }),
+    ),
   ),
   previousSiblingId: t.Optional(t.Nullable(t.Integer({ minimum: 1 }))),
   nextSiblingId: t.Optional(t.Nullable(t.Integer({ minimum: 1 }))),

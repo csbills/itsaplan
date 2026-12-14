@@ -1017,7 +1017,7 @@ export const documentRoutes = new Elysia({
         userId,
         isProjectOwner: await isProjectOwner(project.id, userId),
         targetId: target.id,
-        parentId: body.parentId,
+        parentId: body.parentId ?? null,
         previousSiblingId: body.previousSiblingId ?? null,
         nextSiblingId: body.nextSiblingId ?? null,
         version: body.version,
