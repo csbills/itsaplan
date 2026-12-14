@@ -28,6 +28,7 @@ describe('user preferences', () => {
     expect(res.status).toBe(200);
     expect(res.data).toEqual({
       timezone: 'UTC',
+      timeFormat: 'system',
       locale: 'en',
       theme: 'system',
       palette: 'default',
@@ -39,6 +40,7 @@ describe('user preferences', () => {
       issueStatsOpen: true,
       issueStatsView: 'compact',
       issueActivityView: 'flat',
+      documentCommentsSort: 'position',
       autoWatch: true,
       onboardingSeen: false,
       showcaseSeen: false,
@@ -78,6 +80,7 @@ describe('user preferences', () => {
 
     const res = await client.account.preferences.patch({
       timezone: 'Europe/Berlin',
+      timeFormat: '24h',
       locale: 'uk',
       theme: 'dark',
       palette: 'nord',
@@ -88,6 +91,7 @@ describe('user preferences', () => {
       issueStatsOpen: false,
       issueStatsView: 'timeline',
       issueActivityView: 'grouped',
+      documentCommentsSort: 'created',
       autoWatch: false,
       onboardingSeen: true,
       showcaseSeen: true,
@@ -99,6 +103,7 @@ describe('user preferences', () => {
     const stored = await client.account.preferences.get();
     expect(stored.data).toEqual({
       timezone: 'Europe/Berlin',
+      timeFormat: '24h',
       locale: 'uk',
       theme: 'dark',
       palette: 'nord',
@@ -110,6 +115,7 @@ describe('user preferences', () => {
       issueStatsOpen: false,
       issueStatsView: 'timeline',
       issueActivityView: 'grouped',
+      documentCommentsSort: 'created',
       autoWatch: false,
       onboardingSeen: true,
       showcaseSeen: true,
@@ -204,6 +210,16 @@ describe('user preferences', () => {
     expect(res.status).toBe(400);
   });
 
+  it('rejects an unknown time format', async () => {
+    const u = await signUpTestUser();
+
+    const res = await authedApi(u.cookie).account.preferences.patch({
+      timeFormat: '36h' as '24h',
+    });
+
+    expect(res.status).toBe(400);
+  });
+
   it('rejects an unsupported locale', async () => {
     const u = await signUpTestUser();
 
@@ -239,6 +255,16 @@ describe('user preferences', () => {
 
     const res = await authedApi(u.cookie).account.preferences.patch({
       issueActivityView: 'stacked' as 'grouped',
+    });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects an unknown comments order', async () => {
+    const u = await signUpTestUser();
+
+    const res = await authedApi(u.cookie).account.preferences.patch({
+      documentCommentsSort: 'newest' as 'created',
     });
 
     expect(res.status).toBe(400);

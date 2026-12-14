@@ -1,11 +1,15 @@
 import { t } from 'elysia';
 import { AttachmentContent, ViewAttachmentsResponse } from '#modules/attachments/model';
 import { IssueSource } from '#modules/issues/model';
+import { projectIdsQuery, ViewerResponse } from '#modules/projects/model';
+import { PermissionMatrixSchema } from '#shared/permissions';
 
 export const documentParams = t.Object({
   projectKey: t.String(),
   documentId: t.Numeric(),
 });
+
+export const documentIdParams = t.Object({ documentId: t.Numeric() });
 
 export const documentRevisionParams = t.Object({
   projectKey: t.String(),
@@ -60,10 +64,32 @@ export const DocumentResponse = t.Composite([
     shareExpiresAt: t.Nullable(t.String()),
     shareIncludeChildren: t.Boolean(),
     shareIncludeIssues: t.Boolean(),
+    hasSubpages: t.Boolean({
+      description: 'Whether the page has subpages, those hidden from the caller included.',
+    }),
+    accessFromParent: t.Boolean({
+      description:
+        'Whether the page takes its access from its parent page, which the caller may not see. Its own access cannot be changed then.',
+    }),
   }),
 ]);
 
 export const DocumentSummaryListResponse = t.Array(DocumentSummaryResponse);
+
+export const projectsDocumentsQuery = t.Object({
+  ...projectIdsQuery.properties,
+  opened: t.Optional(
+    t.String({
+      pattern: '^\\d+(,\\d+)*$',
+      description: 'Comma-separated ids of the pages the caller opened last.',
+    }),
+  ),
+});
+
+export const projectsDocumentsSearchQuery = t.Object({
+  ...projectIdsQuery.properties,
+  q: t.String({ minLength: 1, maxLength: 200 }),
+});
 
 export const listDocumentsQuery = t.Object({
   q: t.Optional(t.String({ maxLength: 200 })),
@@ -102,6 +128,24 @@ export const documentVersionBody = t.Object({
   version: t.Integer({ minimum: 1 }),
 });
 
+export const moveDocumentToProjectBody = t.Object({
+  version: t.Integer({ minimum: 1 }),
+  projectId: t.Integer({
+    minimum: 1,
+    description: 'Target project id from list_projects, in the same workspace.',
+  }),
+  parentId: t.Nullable(
+    t.Integer({
+      minimum: 1,
+      description: 'Parent document in the target project. Null for its top level.',
+    }),
+  ),
+  previousSiblingId: t.Optional(t.Nullable(t.Integer({ minimum: 1 }))),
+  nextSiblingId: t.Optional(t.Nullable(t.Integer({ minimum: 1 }))),
+});
+
+export const DocumentLocationResponse = t.Object({ projectRef: t.String() });
+
 export const documentAccessBody = t.Object({
   version: t.Integer({ minimum: 1 }),
   isPrivate: t.Boolean(),
@@ -133,22 +177,6 @@ export const duplicateDocumentBody = t.Object({
   version: t.Integer({ minimum: 1 }),
   title: t.Optional(t.String({ maxLength: 255 })),
   parentId: t.Optional(t.Nullable(t.Integer({ minimum: 1 }))),
-});
-
-export const moveDocumentBody = t.Object({
-  version: t.Integer({ minimum: 1 }),
-  projectId: t.Integer({
-    minimum: 1,
-    description: 'Target project id from list_projects, in the same workspace.',
-  }),
-  parentId: t.Optional(
-    t.Nullable(
-      t.Integer({
-        minimum: 1,
-        description: 'Parent document in the target project. Omit or null for its root.',
-      }),
-    ),
-  ),
 });
 
 export const updateDocumentPreferenceBody = t.Object({
@@ -195,6 +223,8 @@ export const initiativeDocumentsParams = t.Object({
   initiativeId: t.Numeric(),
 });
 
+export const initiativeDocumentsAcrossParams = t.Object({ initiativeId: t.Numeric() });
+
 export const linkDocumentInitiativeBody = t.Object({
   initiativeId: t.Integer({ minimum: 1 }),
 });
@@ -221,6 +251,10 @@ export const IssueDocumentLinkResponse = t.Object({
 });
 
 export const IssueDocumentLinkListResponse = t.Array(IssueDocumentLinkResponse);
+
+export const InitiativeDocumentLinkListResponse = t.Array(
+  t.Object({ ...IssueDocumentLinkResponse.properties, projectRef: t.String() }),
+);
 
 export const DocumentInitiativeLinkListResponse = t.Array(
   t.Object({
@@ -377,6 +411,7 @@ export const documentCommentResponse = t.Object({
 });
 export const documentThreadForYouResponse = t.Object({
   threadId: t.String({ description: "The thread's first comment." }),
+  projectId: t.Number(),
   documentId: t.Number(),
   documentTitle: t.String(),
   documentIcon: t.Nullable(t.String()),
@@ -389,3 +424,14 @@ export const documentThreadForYouResponse = t.Object({
   }),
   createdAt: t.String(),
 });
+
+// The caller's access comes with each project's pages: it decides what the pages offer.
+export const ProjectsDocumentsResponse = t.Array(
+  t.Object({
+    projectId: t.Number(),
+    viewer: ViewerResponse,
+    permissions: PermissionMatrixSchema,
+    documents: DocumentSummaryListResponse,
+    forYou: t.Array(documentThreadForYouResponse),
+  }),
+);

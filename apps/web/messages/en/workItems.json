@@ -21,6 +21,7 @@
   "subtasksDone": "{done} of {total} subtasks done",
   "wip": {
     "reached": "{column} is at its limit of {limit} issues.",
+    "reachedIn": "{column} in {project} is at its limit of {limit} issues.",
     "tooltip": "Work-in-progress limit: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} of {total} / {max}",
@@ -135,7 +136,6 @@
     "noColumn": "{project} has no column “{name}”.",
     "noType": "{project} has no issue type “{name}”.",
     "noCycle": "Cycle “{name}” is not in {project}.",
-    "noInitiative": "Initiative “{name}” is not in {project}.",
     "noMember": "{name} is not a member of {project}.",
     "moved": "Moved as {identifier}"
   },

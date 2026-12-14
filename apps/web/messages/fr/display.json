@@ -71,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "Toutes",
-    "open": "Ouvertes seulement"
+    "open": "Ouvertes seulement",
+    "parentStatus": "Même état que le parent"
   },
   "weekStart": {
     "6": "Samedi",
@@ -118,7 +119,8 @@
     "subtasks": "Sous-tâches",
     "cardProperties": "Propriétés de la carte",
     "columns": "Colonnes",
-    "dates": "Dates"
+    "dates": "Dates",
+    "properties": "Propriétés"
   },
   "layoutCommand": "Affichage {layout}"
 }

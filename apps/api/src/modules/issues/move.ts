@@ -3,6 +3,7 @@ import {
   agentRun,
   customField,
   customFieldOption,
+  cycle,
   issue,
   issueFieldMember,
   issueFieldOption,
@@ -12,6 +13,7 @@ import {
   issueLink,
   issueType,
   issueWatcher,
+  initiative,
   label,
   project as projectTable,
   projectColumn,
@@ -19,7 +21,7 @@ import {
   projectMember,
   subtreeIds,
 } from '@repo/db';
-import { and, asc, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, notInArray, or, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import type { ProjectRow } from '#modules/projects/service';
 import { assertWipLimit } from '#modules/columns/service';
@@ -31,17 +33,21 @@ import { recordCycleChange } from './cycle-history';
 import { emitIssueEvent } from './webhook-payload';
 import { queueStatusRuns } from '#modules/agents/schedules/issue-runs';
 import { emitRunsCanceled } from '#modules/agents/core/run-finished';
+import { reachableFromProject } from '#modules/initiatives/access';
 
 // Moves an issue, with its subtasks at every level, to another project of the same
 // team. Column, type, labels and custom fields belong to one project, so they are
 // matched by name in the target and dropped when there is no match. Links and
 // documents must stay inside one project, so those that reach an issue left behind
-// are removed.
+// are removed. A cycle of the team stays while the target has cycles on; a cycle of the
+// source project is dropped. An initiative stays when the person could link it in the
+// target project, so a move does not show it to the target's readers otherwise.
 export async function moveIssue(
   issueId: number,
   target: ProjectRow,
   columnId: number | undefined,
   actorUserId: string,
+  headers?: Headers,
 ): Promise<IssueRow> {
   const [root] = await db
     .select({ id: issue.id, projectId: issue.projectId, parentId: issue.parentId })
@@ -64,6 +70,7 @@ export async function moveIssue(
       parentId: issue.parentId,
       sequenceNumber: issue.sequenceNumber,
       cycleId: issue.cycleId,
+      initiativeId: issue.initiativeId,
       assigneeUserId: issue.assigneeUserId,
       delegateUserId: issue.delegateUserId,
       columnName: projectColumn.name,
@@ -108,6 +115,39 @@ export async function moveIssue(
     ).map((r) => r.userId),
   );
   const member = (userId: string | null) => (userId && members.has(userId) ? userId : null);
+
+  const linked = [
+    ...new Set(moved.flatMap((r) => (r.initiativeId == null ? [] : [r.initiativeId]))),
+  ];
+  const keptInitiatives = new Set(
+    linked.length > 0 && target.initiativesEnabled
+      ? (
+          await db
+            .select({ id: initiative.id })
+            .from(initiative)
+            .where(
+              and(
+                inArray(initiative.id, linked),
+                await reachableFromProject(target.id, actorUserId, headers),
+              ),
+            )
+        ).map((r) => r.id)
+      : [],
+  );
+  const keptInitiative = (id: number | null) => (id != null && keptInitiatives.has(id) ? id : null);
+
+  const planned = [...new Set(moved.flatMap((r) => (r.cycleId == null ? [] : [r.cycleId])))];
+  const teamCycles = new Set(
+    planned.length > 0 && target.cyclesEnabled
+      ? (
+          await db
+            .select({ id: cycle.id })
+            .from(cycle)
+            .where(and(inArray(cycle.id, planned), isNotNull(cycle.teamId)))
+        ).map((r) => r.id)
+      : [],
+  );
+  const keptCycle = (id: number | null) => (id != null && teamCycles.has(id) ? id : null);
 
   const plans = moved.map((r) => ({
     ...r,
@@ -171,8 +211,8 @@ export async function moveIssue(
           columnId: p.newColumnId,
           typeId: p.newTypeId,
           parentId: p.id === issueId ? null : p.parentId,
-          cycleId: null,
-          initiativeId: null,
+          cycleId: keptCycle(p.cycleId),
+          initiativeId: keptInitiative(p.initiativeId),
           assigneeUserId: member(p.assigneeUserId),
           delegateUserId: member(p.delegateUserId),
           position: Number(posRow.pos),
@@ -238,7 +278,7 @@ export async function moveIssue(
 
   for (const p of plans) {
     await recordStatusChange([p.id], p.newColumnId);
-    await recordCycleChange(p.id, p.cycleId, null);
+    await recordCycleChange(p.id, p.cycleId, keptCycle(p.cycleId));
     const after = (await getIssue(p.id))!;
     await recordActivity(
       p.id,

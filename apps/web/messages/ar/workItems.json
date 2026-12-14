@@ -125,6 +125,7 @@
   },
   "wip": {
     "reached": "{column} وصل لحدّه الأقصى وهو {limit} مهمة.",
+    "reachedIn": "{column} في {project} وصل لحدّه الأقصى وهو {limit} مهمة.",
     "tooltip": "حدّ العمل الجاري: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} من {total} / {max}",
@@ -135,7 +136,6 @@
     "noColumn": "لا يحتوي {project} على العمود «{name}».",
     "noType": "لا يحتوي {project} على النوع «{name}».",
     "noCycle": "الدورة «{name}» ليست في {project}.",
-    "noInitiative": "المبادرة «{name}» ليست في {project}.",
     "noMember": "{name} ليس عضوًا في {project}.",
     "moved": "نُقل باسم {identifier}"
   },

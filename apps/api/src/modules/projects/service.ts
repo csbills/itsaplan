@@ -3,8 +3,6 @@ import {
   aiAgent,
   chatAttachment,
   documentAsset,
-  initiative,
-  initiativeAttachment,
   issue,
   issueActivity,
   issueAttachment,
@@ -76,6 +74,8 @@ export interface ProjectRow {
   // The team's own MCP switch, carried here because every MCP gate is a project
   // gate: a project is reachable only while both flags are on.
   teamMcpEnabled: boolean;
+  // The team plans in team cycles: the project plans into those and has none of its own.
+  teamCycles: boolean;
   initiativesEnabled: boolean;
   dashboardsEnabled: boolean;
   documentsEnabled: boolean;
@@ -127,6 +127,7 @@ type ProjectWithTeam = typeof project.$inferSelect & {
   teamName: string;
   teamSlug: string | null;
   teamMcpEnabled: boolean;
+  teamCycles: boolean;
   workspaceId: number;
   workspaceSlug: string;
 };
@@ -137,6 +138,7 @@ const projectWithTeam = {
   teamName: team.name,
   teamSlug: team.slug,
   teamMcpEnabled: team.mcpEnabled,
+  teamCycles: team.teamCycles,
   workspaceId: team.workspaceId,
   workspaceSlug: workspace.slug,
 };
@@ -160,6 +162,7 @@ export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
     description: row.description,
     mcpEnabled: row.mcpEnabled,
     teamMcpEnabled: row.teamMcpEnabled,
+    teamCycles: row.teamCycles,
     initiativesEnabled: on('initiatives', row.initiativesEnabled),
     dashboardsEnabled: on('dashboards', row.dashboardsEnabled),
     documentsEnabled: on('documents', row.documentsEnabled),
@@ -482,6 +485,7 @@ export async function targetTeam(userId: string, teamId: number): Promise<Target
       name: team.name,
       slug: team.slug,
       mcpEnabled: team.mcpEnabled,
+      teamCycles: team.teamCycles,
       defaultAgentIds: team.defaultAgentIds,
       workspaceId: team.workspaceId,
       workspaceSlug: workspace.slug,
@@ -511,6 +515,7 @@ export interface TargetTeam {
   name: string;
   slug: string | null;
   mcpEnabled: boolean;
+  teamCycles: boolean;
   defaultAgentIds: number[];
   workspaceId: number;
   workspaceSlug: string;
@@ -671,6 +676,7 @@ export async function createProject(
       teamName: ownerTeam.name,
       teamSlug: ownerTeam.slug,
       teamMcpEnabled: ownerTeam.mcpEnabled,
+      teamCycles: ownerTeam.teamCycles,
       workspaceId: ownerTeam.workspaceId,
       workspaceSlug: ownerTeam.workspaceSlug,
     });
@@ -886,7 +892,7 @@ export async function setSubtaskAutomationSettings(
 
 // Deletes a project and everything scoped to it. Every project-scoped foreign key
 // has ON DELETE CASCADE on project_id, so deleting the project row removes its
-// columns, issue types, labels, initiatives, issues, views, dashboards, and
+// columns, issue types, labels, issues, views, dashboards, and
 // actions, which in turn cascade to their own dependents (an issue's labels, field
 // values/options, attachments, and activity; a custom field's values). The
 // issue.column_id foreign key is NO ACTION, checked at end of statement — both the
@@ -920,16 +926,9 @@ export async function deleteProject(projectId: number): Promise<void> {
       .from(documentAsset)
       .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
       .where(eq(projectDocument.projectId, projectId));
-    const initiativeAssets = await tx
-      .select({ s3Key: initiativeAttachment.s3Key })
-      .from(initiativeAttachment)
-      .innerJoin(initiative, eq(initiative.id, initiativeAttachment.initiativeId))
-      .where(eq(initiative.projectId, projectId));
     await tx.delete(project).where(eq(project.id, projectId));
     await deleteThreadsWhere(tx, 'projectId', [projectId]);
-    return [...issueAssets, ...chatAssets, ...documentAssets, ...initiativeAssets].map(
-      (asset) => asset.s3Key,
-    );
+    return [...issueAssets, ...chatAssets, ...documentAssets].map((asset) => asset.s3Key);
   });
   await deleteObjects(assetKeys);
   for (const { teamId, userId } of provisioned) {

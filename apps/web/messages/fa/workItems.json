@@ -21,6 +21,7 @@
   "subtasksDone": "{done} از {total} زیرتسک انجام شد",
   "wip": {
     "reached": "{column} به محدودیت {limit} تسک رسیده است.",
+    "reachedIn": "{column} در {project} به محدودیت {limit} تسک رسیده است.",
     "tooltip": "محدودیت کار در جریان: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} از {total} / {max}",
@@ -135,7 +136,6 @@
     "noColumn": "{project} ستون «{name}» ندارد.",
     "noType": "{project} نوع «{name}» ندارد.",
     "noCycle": "چرخه «{name}» در {project} نیست.",
-    "noInitiative": "ابتکار «{name}» در {project} نیست.",
     "noMember": "{name} عضو {project} نیست.",
     "moved": "با شناسه {identifier} منتقل شد"
   },

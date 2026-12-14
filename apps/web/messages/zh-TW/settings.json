@@ -39,8 +39,8 @@
     "showPresets": "顯示預設時間",
     "presetEvery15Minutes": "每 15 分鐘",
     "presetEveryHour": "每小時",
-    "presetEveryWeekdayAt9": "每個工作日 9:00",
-    "presetEveryDayAt9": "每天 9:00",
+    "presetEveryWeekdayAt9": "每個工作日 {time}",
+    "presetEveryDayAt9": "每天 {time}",
     "inputPlaceholder": "每個工作日早上 9:00 或 0 9 * * 1-5",
     "runs": "執行時間：{description}",
     "clockLabel": "時區",
@@ -87,6 +87,17 @@
     "empty": "暫無排程",
     "emptyHint": "選擇代理、任務和執行頻率。",
     "deleteMessage": "排程 <v>{name}</v> 及其執行記錄將被刪除。此操作無法復原。",
+    "search": "依名稱或任務尋找",
+    "noMatch": "找不到排程",
+    "noMatchHint": "請嘗試其他搜尋或變更篩選條件。",
+    "filterType": "觸發方式",
+    "filterStatus": "狀態",
+    "home": {
+      "subtitle": "{workspace} 中你可開啟的所有專案的代理排程。",
+      "emptyHint": "排程會為你某個專案中的代理執行任務。",
+      "team": "團隊",
+      "project": "專案"
+    },
     "events": {
       "issue": {
         "created": "建立工作項目",
@@ -562,7 +573,7 @@
     "onMergeHint": "適用於「Fixes」「Closes」等關閉關鍵詞，僅限合併到預設分支。",
     "onMergeNone": "第一個已完成狀態",
     "onOpen": "開啟時",
-    "onOpenHint": "只移動尚未開始的工作項目。",
+    "onOpenHint": "只在看板上向前移動工作項目。",
     "onOpenNone": "不執行操作",
     "changeState": "更改狀態…",
     "noState": "無狀態。",

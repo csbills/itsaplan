@@ -21,6 +21,7 @@
   "subtasksDone": "Виконано {done} з {total} підзадач",
   "wip": {
     "reached": "Статус «{column}» досяг межі в {limit} задач.",
+    "reachedIn": "Статус «{column}» у проєкті {project} досяг межі в {limit} задач.",
     "tooltip": "Ліміт задач у роботі: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} з {total} / {max}",
@@ -135,7 +136,6 @@
     "noColumn": "У проєкті {project} немає колонки «{name}».",
     "noType": "У проєкті {project} немає типу «{name}».",
     "noCycle": "Циклу «{name}» немає в проєкті {project}.",
-    "noInitiative": "Ініціативи «{name}» немає в проєкті {project}.",
     "noMember": "{name} не учасник проєкту {project}.",
     "moved": "Перенесено як {identifier}"
   },

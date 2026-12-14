@@ -1,11 +1,11 @@
 import { db } from '@repo/db';
 import { sql, type SQL } from 'drizzle-orm';
-import type { CycleScope } from './report';
+import type { CycleScope, Measure } from './report';
 
 // The time parts of a cycle report and of an initiative report: how long completed issues
 // spent in each started column, the open issues waiting longest, story points and estimate
-// minutes per assignee against their usual, and the time logged against the estimate. Each
-// reads a scope its report computed once.
+// minutes per assignee against what they usually complete, and the time logged against
+// the estimate. Each reads a scope its report computed once.
 
 export interface ColumnTimes {
   cycleTimeDays: number | null;
@@ -14,6 +14,7 @@ export interface ColumnTimes {
 
 export interface WaitingIssue {
   id: number;
+  projectKey: string;
   sequenceNumber: number;
   title: string;
   columnId: number;
@@ -61,7 +62,10 @@ async function rows<T>(query: SQL): Promise<T[]> {
 // the measured issues, divided by their count, so the columns add up to the cycle time less
 // any time back in a column that is not started. An issue moved in from another project
 // keeps its stretches there, so only the project's columns are listed.
-export async function columnTimes(projectId: number, scope: CycleScope): Promise<ColumnTimes> {
+export async function columnTimes(
+  projectId: number | null,
+  scope: CycleScope,
+): Promise<ColumnTimes> {
   const [row] = await rows<ColumnTimes>(sql`
     WITH history AS (
       SELECT id, issue_id, column_id, state_type, entered_at, left_at
@@ -113,11 +117,12 @@ export async function columnTimes(projectId: number, scope: CycleScope): Promise
 
 function waitingIssues(scope: CycleScope): Promise<WaitingIssue[]> {
   return rows<WaitingIssue>(sql`
-    SELECT i.id, i.sequence_number AS "sequenceNumber", i.title,
+    SELECT i.id, p.key AS "projectKey", i.sequence_number AS "sequenceNumber", i.title,
            pc.id AS "columnId", pc.name AS "columnName",
            (extract(epoch FROM ${ts(scope.at)} - s.entered_at) / 86400)::float8 AS days
       FROM issue_status s
       JOIN issue i ON i.id = s.issue_id
+      JOIN project p ON p.id = i.project_id
       JOIN project_column pc ON pc.id = s.column_id
      WHERE ${among(sql`s.issue_id`, scope.issueIds)}
        AND s.left_at IS NULL AND s.state_type = 'started'
@@ -151,34 +156,29 @@ function byAssignee(scope: CycleScope): Promise<AssigneeSums[]> {
 const unassignedLast = (a: { userId: string | null }, b: { userId: string | null }) =>
   Number(a.userId === null) - Number(b.userId === null);
 
-const average = (values: number[]) =>
-  values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length;
-
-// `past` are the scopes of the finished cycles before this one, newest first; an
-// initiative has none.
+// `usual` is what each person completed on average in the finished cycles before this
+// one; an initiative has none. A null project reads the cycle time alone, for issues of
+// several projects whose columns differ.
 export async function cycleTimes(
-  projectId: number,
+  projectId: number | null,
   scope: CycleScope,
-  past: CycleScope[],
+  usual: Map<string | null, Measure>,
   active: boolean,
 ): Promise<CycleTimes> {
-  const [timeInColumns, waiting, now, usual] = await Promise.all([
+  const [timeInColumns, waiting, now] = await Promise.all([
     columnTimes(projectId, scope),
     active ? waitingIssues(scope) : [],
     byAssignee(scope),
-    Promise.all(past.map(byAssignee)),
   ]);
 
-  // A person's usual is the average over the previous cycles in which they had issues, so a
-  // cycle they were away for or before they joined does not pull it down.
   const workload = now.map((sum): Workload => {
-    const had = usual.flatMap((sums) => sums.filter((s) => s.userId === sum.userId));
+    const theirs = sum.userId ? usual.get(sum.userId) : undefined;
     return {
       userId: sum.userId,
       points: sum.points,
       estimateMinutes: sum.estimateMinutes,
-      usualPoints: average(had.map((h) => h.points)),
-      usualEstimateMinutes: average(had.map((h) => h.estimateMinutes)),
+      usualPoints: theirs?.points ?? null,
+      usualEstimateMinutes: theirs?.minutes ?? null,
     };
   });
   workload.sort(

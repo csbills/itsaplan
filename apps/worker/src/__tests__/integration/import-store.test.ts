@@ -20,6 +20,8 @@ import {
   setSetting,
   STORAGE_SETTING_KEY,
   type StorageSettings,
+  projectTeamId,
+  projectWorkspaceId,
 } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { encryptSecret } from '@repo/crypto';
@@ -32,6 +34,7 @@ import {
   claimDueImportJobs,
   decryptImportCredential,
   createLocalStateAndRecord,
+  createLocalCycleAndRecord,
   createLocalIssueAndRecord,
   createLocalAttachmentAndRecord,
   importedAttachmentPaths,
@@ -346,6 +349,52 @@ describe('createLocalStateAndRecord', () => {
   });
 });
 
+describe('createLocalCycleAndRecord', () => {
+  const sprint = (name: string) => ({
+    sourceId: `plane-cycle-${randomUUID()}`,
+    name,
+    startDate: '2024-03-04',
+    endDate: '2024-03-15',
+  });
+
+  it('creates a cycle of the project, then reuses it by name', async () => {
+    const { projectId, userId } = await makeProject();
+    const jobId = await makeImportJob(projectId, userId);
+    const id = await createLocalCycleAndRecord(jobId, 'plane-cycle-1', projectId, sprint('S1'));
+    const again = await createLocalCycleAndRecord(jobId, 'plane-cycle-2', projectId, sprint('S1'));
+    expect(again).toBe(id);
+    const [row] = await db.select().from(cycle).where(eq(cycle.id, id!));
+    expect(row).toMatchObject({ projectId, teamId: null, name: 'S1' });
+  });
+
+  it("joins the team's unfinished cycle of the same name and creates none in team mode", async () => {
+    const { projectId, userId } = await makeProject();
+    const teamId = await projectTeamId(projectId);
+    await db.update(team).set({ teamCycles: true }).where(eq(team.id, teamId!));
+    const [running] = await db
+      .insert(cycle)
+      .values({ teamId, name: 'Now', startDate: '2024-01-01', endDate: '2999-12-31' })
+      .returning({ id: cycle.id });
+    await db
+      .insert(cycle)
+      .values({ teamId, name: 'Past', startDate: '2024-01-01', endDate: '2024-01-14' });
+    const jobId = await makeImportJob(projectId, userId);
+
+    expect(await createLocalCycleAndRecord(jobId, 'plane-cycle-3', projectId, sprint('Now'))).toBe(
+      running!.id,
+    );
+    expect(await createLocalCycleAndRecord(jobId, 'plane-cycle-4', projectId, sprint('Past'))).toBe(
+      null,
+    );
+    expect(await createLocalCycleAndRecord(jobId, 'plane-cycle-5', projectId, sprint('New'))).toBe(
+      null,
+    );
+    expect(await db.$count(cycle, eq(cycle.teamId, teamId!))).toBe(2);
+    expect(await db.$count(cycle, eq(cycle.projectId, projectId))).toBe(0);
+    expect(await findImportRecord(jobId, 'cycle', 'plane-cycle-5')).toBeNull();
+  });
+});
+
 describe('createIssueLink', () => {
   it('drops the second insert of a pair that already exists', async () => {
     const { projectId, columnId } = await makeProject();
@@ -554,7 +603,11 @@ describe('createLocalAttachmentAndRecord', () => {
     const jobId = await makeImportJob(projectId, userId);
     const [owner] = await db
       .insert(initiative)
-      .values({ projectId, title: 'Epic' })
+      .values({
+        workspaceId: await projectWorkspaceId(projectId),
+        teamId: await projectTeamId(projectId),
+        title: 'Epic',
+      })
       .returning({ id: initiative.id });
 
     const fileId = await createLocalAttachmentAndRecord(jobId, 'jira-attachment-1', {
@@ -685,6 +738,43 @@ describe('createLocalAttachmentAndRecord', () => {
       .from(issueAttachment)
       .where(eq(issueAttachment.issueId, issueId));
     expect(rows).toHaveLength(0);
+  });
+
+  it("checks an initiative's file against the quota of its workspace's initiatives", async () => {
+    const { projectId, columnId, userId } = await makeProject();
+    const issueId = await makeIssue(projectId, columnId);
+    const jobId = await makeImportJob(projectId, userId);
+    const [owner] = await db
+      .insert(initiative)
+      .values({ workspaceId: await projectWorkspaceId(projectId), title: 'Launch' })
+      .returning();
+    await createLocalAttachmentAndRecord(jobId, 'plane-attachment-5a', {
+      projectId,
+      issueId,
+      filename: 'issue.txt',
+      contentType: 'text/plain',
+      bytes: Buffer.alloc(8 * 1024),
+    });
+    await overrideSettings({ projectQuotaMb: 0.01 });
+
+    await expect(
+      createLocalAttachmentAndRecord(jobId, 'plane-attachment-5b', {
+        projectId,
+        initiativeId: owner!.id,
+        filename: 'brief.txt',
+        contentType: 'text/plain',
+        bytes: Buffer.alloc(9 * 1024),
+      }),
+    ).resolves.toBeNumber();
+    await expect(
+      createLocalAttachmentAndRecord(jobId, 'plane-attachment-5c', {
+        projectId,
+        initiativeId: owner!.id,
+        filename: 'plan.txt',
+        contentType: 'text/plain',
+        bytes: Buffer.alloc(2 * 1024),
+      }),
+    ).rejects.toBeInstanceOf(AttachmentRejectedError);
   });
 
   it('deletes the uploaded object when a concurrent write wins the quota race', async () => {

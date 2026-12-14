@@ -71,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "Tümü",
-    "open": "Yalnızca açık"
+    "open": "Yalnızca açık",
+    "parentStatus": "Ana İş ile aynı durum"
   },
   "weekStart": {
     "6": "Cumartesi",
@@ -118,7 +119,8 @@
     "subtasks": "Alt işler",
     "cardProperties": "Kart özellikleri",
     "columns": "Sütunlar",
-    "dates": "Tarihler"
+    "dates": "Tarihler",
+    "properties": "Özellikler"
   },
   "layoutCommand": "{layout} düzeni"
 }

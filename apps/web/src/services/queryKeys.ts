@@ -1,5 +1,6 @@
 import type { FeedFilter, FeedOrder } from '@/lib/api/endpoints/activity';
 import type { MentionSource } from '@/lib/api/endpoints/mentions';
+import type { WorkItemsSelect } from '@/lib/api/endpoints/projects';
 
 const scimKey = (workspaceId: number | null) =>
   workspaceId === null ? (['god', 'scim'] as const) : (['workspace', workspaceId, 'scim'] as const);
@@ -83,11 +84,14 @@ export const qk = {
   // issues, not the scaffold.
   boardIssues: (projectKey: string) => ['boardIssues', projectKey] as const,
   anyBoardIssues: ['boardIssues'] as const,
-  // The projects of a board, loaded in one call that fills the project, boardIssues and
-  // cycleOptions keys of each of them.
-  projectsWorkItems: (projectIds: number[]) => ['projectsWorkItems', projectIds.join(',')] as const,
+  // Projects loaded in one call that fills the project, boardIssues and cycleOptions keys of
+  // each of them.
+  projectsWorkItems: (select: WorkItemsSelect) => ['projectsWorkItems', select] as const,
   // The boards the caller sees, of every workspace.
   boards: ['boards'] as const,
+  // The signed-in user's favorite issues across projects. Not under a project's board
+  // prefix: the sidebar refreshes it from the boards of the projects it lists.
+  favoriteIssues: ['favoriteIssues'] as const,
   // A project's archived issues.
   archivedIssues: (projectKey: string) => ['archivedIssues', projectKey] as const,
   // Command-palette issue search: a project, the search term, and whether the other
@@ -136,8 +140,18 @@ export const qk = {
   documents: (projectKey: string, q = '', archived = false) =>
     ['documents', projectKey, 'list', archived ? 'archived' : 'active', q] as const,
   documentListsForProject: (projectKey: string) => ['documents', projectKey, 'list'] as const,
+  documentLocation: (documentId: number) => ['documentLocation', documentId] as const,
   // Under the lists, so the Docs live refresh and every page write refresh it too.
   documentsForYou: (projectKey: string) => ['documents', projectKey, 'list', 'forYou'] as const,
+  // Under the lists too. One projectsDocuments call fills it and forYou for each of its projects.
+  documentsHome: (projectKey: string, opened: number[]) =>
+    ['documents', projectKey, 'list', 'home', opened.join(',')] as const,
+  projectsDocuments: (projectIds: number[]) => ['projectsDocuments', projectIds.join(',')] as const,
+  // A search across projects is under no project's lists, so a page write refreshes every one
+  // through this prefix.
+  projectsDocumentsSearches: () => ['projectsDocumentsSearch'] as const,
+  projectsDocumentsSearch: (projectIds: number[], q: string) =>
+    ['projectsDocumentsSearch', projectIds.join(','), q] as const,
   documentAccessCandidates: (projectKey: string) =>
     ['documents', projectKey, 'accessCandidates'] as const,
   projectShares: (projectKey: string) => ['project-shares', projectKey] as const,
@@ -168,16 +182,23 @@ export const qk = {
     ['documents', projectKey, 'issue', issueId] as const,
   initiativeDocumentLinks: (projectKey: string, initiativeId: number) =>
     ['documents', projectKey, 'initiative', initiativeId] as const,
-  // Note boards (the notes canvases). `noteBoardsForProject` is the invalidation
-  // base for every list/search variant; `noteBoardsSearch` is one paged switcher
-  // query (scoped by search text); `noteBoard` is a single board with its canvas.
-  noteBoardsForProject: (projectKey: string) => ['noteBoards', projectKey] as const,
-  noteBoardsSearch: (projectKey: string, q: string) =>
-    ['noteBoards', projectKey, 'search', q] as const,
+  // The same across the projects, under Home.
+  initiativeDocumentLinksAcross: (initiativeId: number) =>
+    ['documents', 'across', 'initiative', initiativeId] as const,
+  // Note boards (the notes canvases): one board with its canvas, and who it can be shared with.
   noteBoard: (projectKey: string, boardId: number) =>
     ['noteBoards', projectKey, 'board', boardId] as const,
   noteBoardAccessCandidates: (projectKey: string) =>
     ['noteBoards', projectKey, 'accessCandidates'] as const,
+  // The Notes lists. Under no project, so a board write refreshes every one through the prefix.
+  projectsNoteBoardsAll: () => ['projectsNoteBoards'] as const,
+  // One page of the boards of these projects, scoped by the window and the filters it was read with.
+  projectsNoteBoards: (projectIds: number[], params: unknown) =>
+    ['projectsNoteBoards', 'list', projectIds.join(','), params] as const,
+  noteBoardCreatorOptions: (projectIds: number[]) =>
+    ['projectsNoteBoards', 'creators', projectIds.join(',')] as const,
+  noteBoardProjectOptions: (projectIds: number[]) =>
+    ['projectsNoteBoards', 'projects', projectIds.join(',')] as const,
   agentAnalytics: (teamId: number, days: number, projectIds: number[]) =>
     ['agentAnalytics', teamId, days, projectIds] as const,
   workspaceAgentAnalytics: (workspaceId: number, days: number) =>
@@ -240,6 +261,19 @@ export const qk = {
     ['agentSchedules', projectKey, 'page', params] as const,
   agentScheduleRuns: (projectKey: string, scheduleId: number) =>
     ['agentSchedules', projectKey, scheduleId, 'runs'] as const,
+  // The schedule types this instance runs, and the agents a project's schedules have, for the
+  // list's filters.
+  agentScheduleTypes: ['agentScheduleTypes'] as const,
+  agentScheduleAgents: (projectKey: string) => ['agentSchedules', projectKey, 'agents'] as const,
+  // The schedules of a workspace's projects under Home: a page, the agents they have and their
+  // projects.
+  workspaceAgentSchedules: ['workspaceAgentSchedules'] as const,
+  workspaceAgentSchedulePage: (workspaceId: number, read: unknown) =>
+    ['workspaceAgentSchedules', workspaceId, 'page', read] as const,
+  workspaceAgentScheduleAgents: (workspaceId: number, projectIds: number[] | null) =>
+    ['workspaceAgentSchedules', workspaceId, 'agents', projectIds] as const,
+  workspaceAgentScheduleProjects: (workspaceId: number, projectIds: number[] | null) =>
+    ['workspaceAgentSchedules', workspaceId, 'projects', projectIds] as const,
   // The agents the caller may chat with from the home page, and what they may do with agents
   // there.
   homeChatAgents: ['aiAgents', 'home'] as const,
@@ -316,17 +350,31 @@ export const qk = {
   timeline: (id: number) => ['feed', id, 'timeline'] as const,
   timelineItems: (id: number, from: string, to: string | null) =>
     ['feed', id, 'timelineItems', from, to] as const,
-  // Initiatives: a project's list (params narrow, sort and page it), the per-status
-  // tab counts, one initiative, and one initiative's activity feed.
-  initiatives: (projectKey: string, params: unknown) =>
-    ['initiatives', projectKey, params] as const,
-  initiativesForProject: (projectKey: string) => ['initiatives', projectKey] as const,
-  // The linkable initiatives behind the issue picker, narrowed by the typed search.
+  // Initiatives: the lists of a project or a Home scope (params narrow, group and page them),
+  // under one prefix that a change to an initiative is written through, one initiative, and one
+  // initiative's activity feed.
+  initiatives: (scopeKey: string, params: unknown) =>
+    ['initiatives', 'list', scopeKey, params] as const,
+  initiativeLists: ['initiatives', 'list'] as const,
+  // A project's open initiatives, as filter and chart options, narrowed by the typed search.
   initiativeOptions: (projectKey: string, params: Record<string, unknown>) =>
     ['initiatives', projectKey, 'options', params] as const,
+  // The initiatives the issue picker offers, in a project or across the workspace.
+  linkableInitiatives: (workspaceId: number, params: Record<string, unknown>) =>
+    ['initiatives', 'workspace', workspaceId, 'linkable', params] as const,
+  // The labels an initiative, or a new one of a team, may take.
+  initiativeLabelOptions: (workspaceId: number, params: Record<string, unknown>) =>
+    ['initiatives', 'workspace', workspaceId, 'labels', params] as const,
   // The caller's favorite initiatives in a project, listed under Initiatives in the sidebar.
   favoriteInitiatives: (projectKey: string) => ['initiatives', projectKey, 'favorites'] as const,
-  initiativeCounts: (projectKey: string) => ['initiativeCounts', projectKey] as const,
+  // The viewer's initiatives that Home's Initiatives tab lists, by the last day it covers.
+  awaitingInitiatives: (workspaceId: number, dueTo: string) =>
+    ['initiatives', 'workspace', workspaceId, 'awaiting', dueTo] as const,
+  // What the viewer may do with a workspace's initiatives, and who may own one.
+  initiativePermissions: (workspaceId: number) =>
+    ['initiatives', 'workspace', workspaceId, 'permissions'] as const,
+  initiativeOwnerOptions: (workspaceId: number) =>
+    ['initiatives', 'workspace', workspaceId, 'owners'] as const,
   // Command-palette initiative search; a null projectId searches every project.
   initiativeSearch: (q: string, projectId: number | null) =>
     ['initiativeSearch', q, projectId] as const,
@@ -348,9 +396,24 @@ export const qk = {
   cycleOptions: (projectKey: string) => ['cycles', projectKey, 'options'] as const,
   completedCycles: (projectKey: string) => ['cycles', projectKey, 'completed'] as const,
   cycleVelocity: (projectKey: string) => ['cycles', projectKey, 'velocity'] as const,
+  teamCycleVelocity: (teamId: number) => ['cycles', 'team', teamId, 'velocity'] as const,
+  // The workspace's cycles under Home, narrowed to some projects or not (`ids` null).
+  homeCycles: (workspaceId: number, ids: number[] | null) =>
+    ['cycles', 'home', workspaceId, ids?.join(',') ?? 'all'] as const,
+  plannedHomeCycles: (workspaceId: number, ids: number[] | null) =>
+    ['cycles', 'home', workspaceId, ids?.join(',') ?? 'all', 'planned'] as const,
+  completedHomeCycles: (workspaceId: number, ids: number[] | null) =>
+    ['cycles', 'home', workspaceId, ids?.join(',') ?? 'all', 'completed'] as const,
+  homeCycleVelocity: (workspaceId: number, ids: number[] | null) =>
+    ['cycles', 'home', workspaceId, ids?.join(',') ?? 'all', 'velocity'] as const,
+  // A list in groups, of a project (its key) or of Home (`workspace:<id>:<ids>`).
+  cycleGroups: (place: string, params: object) => ['cycles', 'groups', place, params] as const,
+  cyclePermissions: (workspaceId: number) => ['cycles', 'permissions', workspaceId] as const,
+  cycleMode: (teamId: number) => ['cycles', 'mode', teamId] as const,
   cycle: (id: number) => ['cycle', id] as const,
-  // Under the cycle's key, so what refreshes the cycle refreshes its report.
+  // Under the cycle's key, so what refreshes the cycle refreshes its report and capacity.
   cycleReport: (id: number) => ['cycle', id, 'report'] as const,
+  cycleCapacity: (id: number) => ['cycle', id, 'capacity'] as const,
   anyCycles: ['cycles'] as const,
   anyCycle: ['cycle'] as const,
   attachments: (id: number) => ['attachments', id] as const,
@@ -369,8 +432,8 @@ export const qk = {
   // The home page's lists over the projects of its scope: null stands for every project.
   homeIssues: (list: string, projectIds: number[] | null) =>
     ['homeIssues', list, projectIds] as const,
-  homeCounts: (projectIds: number[] | null, dueTo: string) =>
-    ['homeCounts', projectIds, dueTo] as const,
+  homeCounts: (projectIds: number[] | null, dueTo: string, cycleEndTo: string) =>
+    ['homeCounts', projectIds, dueTo, cycleEndTo] as const,
   // The newest notifications across every project, read or not (desktop notifications).
   notificationsLatest: ['notificationsLatest'] as const,
   // The signed-in user's WebAuthn passkeys (account security page).

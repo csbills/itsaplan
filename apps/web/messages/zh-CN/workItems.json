@@ -21,6 +21,7 @@
   "subtasksDone": "已完成 {done}/{total} 个子任务",
   "wip": {
     "reached": "「{column}」已达到 {limit} 个工作项的上限。",
+    "reachedIn": "{project} 的「{column}」已达到 {limit} 个工作项的上限。",
     "tooltip": "在制品上限：{max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown}/{total} / {max}",
@@ -135,7 +136,6 @@
     "noColumn": "{project} 没有“{name}”列。",
     "noType": "{project} 没有“{name}”类型。",
     "noCycle": "周期“{name}”不在 {project} 中。",
-    "noInitiative": "计划“{name}”不在 {project} 中。",
     "noMember": "{name} 不是 {project} 的成员。",
     "moved": "已移动为 {identifier}"
   },

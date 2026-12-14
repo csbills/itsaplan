@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import type { Project } from '@/lib/api/endpoints/projects';
 import { useSession } from '@/lib/auth-client';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -48,7 +47,6 @@ export default function DocumentEditor({
   onBack,
   onCreate,
   onDuplicate,
-  onMovedToProject,
   onDelete,
   onReload,
 }: {
@@ -74,7 +72,6 @@ export default function DocumentEditor({
   onBack?: () => void;
   onCreate: (parentId: number | null, isPrivate: boolean) => void;
   onDuplicate: (title: string, version: number) => Promise<void>;
-  onMovedToProject: (document: ProjectDocument, project: Project) => void;
   onDelete: (version: number) => Promise<void>;
   onReload: () => Promise<ProjectDocument | null>;
 }) {
@@ -139,7 +136,6 @@ export default function DocumentEditor({
     usesSession,
     onDuplicate,
     onArchived: onBack,
-    onMovedToProject,
   });
   const busy =
     documentAction.pending ||
@@ -195,6 +191,7 @@ export default function DocumentEditor({
             title,
             content: () => editor?.storage.markdown.getMarkdown() ?? content,
             richHtml: () => editor?.getHTML() ?? '',
+            editor,
             stickyToolbar,
             canEdit,
             canManage,
@@ -204,7 +201,6 @@ export default function DocumentEditor({
             onCreateChild: () => onCreate(document.id, document.isPrivate),
             onDuplicate: actions.duplicate,
             onMove: actions.moveTo,
-            onMoveToProject: actions.moveToProject,
             onLockChange: actions.setLocked,
             onArchive: actions.archive,
             onRestore: actions.restore,
@@ -364,6 +360,7 @@ export default function DocumentEditor({
         open={historyOpen}
         projectKey={projectKey}
         documentId={document.id}
+        title={title}
         version={version}
         initialRevisionId={historyRevisionId}
         authorNames={authorNames}

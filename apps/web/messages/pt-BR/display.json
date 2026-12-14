@@ -71,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "Todas",
-    "open": "Somente abertas"
+    "open": "Somente abertas",
+    "parentStatus": "Mesmo status do pai"
   },
   "weekStart": {
     "6": "Sábado",
@@ -118,7 +119,8 @@
     "subtasks": "Subtarefas",
     "cardProperties": "Propriedades do card",
     "columns": "Colunas",
-    "dates": "Datas"
+    "dates": "Datas",
+    "properties": "Propriedades"
   },
   "layoutCommand": "Layout {layout}"
 }

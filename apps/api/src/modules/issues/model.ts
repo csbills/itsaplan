@@ -162,6 +162,19 @@ export const IssueRefResponse = t.Object({
   source: IssueSource,
 });
 
+// FavoriteIssue from favorites.ts: an issue in the caller's Favorites, with its state and
+// the project its page is in.
+export const FavoriteIssueResponse = t.Object({
+  id: t.Number(),
+  sequenceNumber: t.Number(),
+  identifier: t.String(),
+  title: t.String(),
+  archived: t.Boolean(),
+  column: t.Object({ stateType: t.String(), color: t.String() }),
+  projectId: t.Number(),
+  projectRef: t.String(),
+});
+
 export const AutomationMoveResponse = t.Object({
   id: t.Number(),
   identifier: t.String(),
@@ -760,6 +773,18 @@ export const listAllIssuesQuery = t.Composite([
     cycleIds: t.Optional(
       t.String({ description: 'Comma-separated cycle ids. Matches issues in any of them.' }),
     ),
+    cycleEndFrom: t.Optional(
+      t.String({
+        format: 'date',
+        description: 'Matches issues in a running cycle that ends on or after this day.',
+      }),
+    ),
+    cycleEndTo: t.Optional(
+      t.String({
+        format: 'date',
+        description: 'Matches issues in a running cycle that ends on or before this day.',
+      }),
+    ),
     parentIds: t.Optional(
       t.String({ description: 'Comma-separated parent issue ids. Lists their subtasks.' }),
     ),
@@ -1011,6 +1036,15 @@ export const homeCountsQuery = t.Object({
     format: 'date',
     description: "The last day 'For you' covers: your open issues due on or before it.",
   }),
+  cycleEndFrom: t.Optional(
+    t.String({
+      format: 'date',
+      description:
+        "With cycleEndTo, 'For you' also covers your open issues in a running cycle " +
+        'that ends between the two days.',
+    }),
+  ),
+  cycleEndTo: t.Optional(t.String({ format: 'date' })),
 });
 
 export const HomeCountsResponse = t.Object({

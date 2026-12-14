@@ -128,6 +128,9 @@ export const team = pgTable(
     // Whether the workspace owner chose this team for sharing. Read only while
     // workspace.sharing_teams_only is on.
     sharingSelected: boolean('sharing_selected').notNull().default(false),
+    // Whether the team plans in team cycles, which span its projects, instead of each
+    // project keeping cycles of its own. The two kinds never run in one team at once.
+    teamCycles: boolean('team_cycles').notNull().default(false),
     defaultAgentIds: jsonb('default_agent_ids').$type<number[]>().notNull().default([]),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -296,6 +299,8 @@ export const projectSetting = pgTable(
 // A user's own interface preferences, held per account rather than per project so
 // the same choices apply on every device. timezone is an IANA zone name used by the
 // web app to render stored UTC timestamps; the API keeps storing and returning UTC.
+// time_format is the clock the web app writes times on: 'system' (the browser's
+// convention), '12h' or '24h'.
 // locale is the interface language, also used for the emails and the Telegram bot
 // messages this user receives; it has no CHECK, unlike the columns below, so adding a
 // language costs no migration.
@@ -331,6 +336,7 @@ export const userPreference = pgTable(
       .primaryKey()
       .references(() => user.id, { onDelete: 'cascade' }),
     timezone: text('timezone').notNull().default('UTC'),
+    timeFormat: text('time_format').notNull().default('system'),
     locale: text('locale').notNull().default('en'),
     theme: text('theme').notNull().default('system'),
     issueOpenMode: text('issue_open_mode').notNull().default('panel'),
@@ -340,6 +346,7 @@ export const userPreference = pgTable(
     issueStatsOpen: boolean('issue_stats_open').notNull().default(true),
     issueStatsView: text('issue_stats_view').notNull().default('compact'),
     issueActivityView: text('issue_activity_view').notNull().default('flat'),
+    documentCommentsSort: text('document_comments_sort').notNull().default('position'),
     autoWatch: boolean('auto_watch').notNull().default(true),
     palette: text('palette').notNull().default('default'),
     customTheme: jsonb('custom_theme').$type<{
@@ -375,6 +382,7 @@ export const userPreference = pgTable(
   },
   (t) => [
     check('user_preference_theme_check', sql`${t.theme} IN ('light', 'dark', 'system')`),
+    check('user_preference_time_format_check', sql`${t.timeFormat} IN ('system', '12h', '24h')`),
     check('user_preference_issue_open_mode_check', sql`${t.issueOpenMode} IN ('panel', 'page')`),
     check(
       'user_preference_start_page_check',
@@ -388,6 +396,10 @@ export const userPreference = pgTable(
     check(
       'user_preference_issue_activity_view_check',
       sql`${t.issueActivityView} IN ('flat', 'grouped')`,
+    ),
+    check(
+      'user_preference_document_comments_sort_check',
+      sql`${t.documentCommentsSort} IN ('position', 'created')`,
     ),
   ],
 );
@@ -1742,19 +1754,23 @@ export const issueTemplateLabel = pgTable(
   (t) => [primaryKey({ columns: [t.templateId, t.labelId] })],
 );
 
-// A strategic grouping of issues inside a project (project-scoped, not
-// cross-project). Issues point at it through issue.initiative_id. status is a
-// fixed lifecycle enum; health is not stored — it is computed on the fly from the
-// initiative's issue progress against its timeline. owner_user_id is the person
-// accountable. start_date/target_date bound the timeline (start defaults to
-// created_at when null); priority mirrors issue.priority (free text).
+// A strategic grouping of issues of any project of its workspace. team_id is its lead team:
+// the team whose projects list it and whose roles change it. One without a lead team (a
+// global initiative) belongs to the whole workspace. Issues point at it through
+// issue.initiative_id. status is a fixed lifecycle enum; health is not stored — it is
+// computed on the fly from the initiative's issue progress against its timeline.
+// owner_user_id is the person accountable. start_date/target_date bound the timeline
+// (start defaults to created_at when null); priority mirrors issue.priority (free text).
 export const initiative = pgTable(
   'initiative',
   {
     id: serial('id').primaryKey(),
-    projectId: integer('project_id')
+    // The workspace of the lead team too: no team leaves its workspace.
+    workspaceId: integer('workspace_id')
       .notNull()
-      .references(() => project.id, { onDelete: 'cascade' }),
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    // A team is deleted only once it has no projects; its initiatives then become global.
+    teamId: integer('team_id').references(() => team.id, { onDelete: 'set null' }),
     title: text('title').notNull(),
     description: text('description').notNull().default(''),
     status: text('status').notNull().default('planned'),
@@ -1773,7 +1789,8 @@ export const initiative = pgTable(
       'initiative_status_check',
       sql`${t.status} IN ('proposed', 'planned', 'active', 'completed', 'canceled')`,
     ),
-    index('initiative_project_idx').on(t.projectId, t.position),
+    index('initiative_team_idx').on(t.teamId, t.position),
+    index('initiative_workspace_idx').on(t.workspaceId, t.position),
   ],
 );
 
@@ -1831,20 +1848,20 @@ export const initiativeFavorite = pgTable(
   ],
 );
 
-// A time-boxed period of work inside a project (a sprint). Issues point at it
-// through issue.cycle_id. The state of a cycle — upcoming, active, completed — is
-// not stored: it follows from start_date/end_date against the current date, so a
-// cycle never has to be started or closed by hand. completed_at is the one override:
-// a cycle finished ahead of its dates counts as completed from that moment on.
-// Cycles of one project may not overlap, which is what makes at most one of them
-// active; the API enforces that.
+// A time-boxed period of work (a sprint) of one project, or of a team that runs team
+// cycles (team.team_cycles), which take issues of any of its projects. Exactly one of
+// project_id and team_id is set. Issues point at it through issue.cycle_id. The state
+// of a cycle — upcoming, active, completed — is not stored: it follows from
+// start_date/end_date against the current date, so a cycle never has to be started or
+// closed by hand. completed_at is the one override: a cycle finished ahead of its dates
+// counts as completed from that moment on. Cycles of one owner may not overlap, which
+// is what makes at most one of them active; the API enforces that.
 export const cycle = pgTable(
   'cycle',
   {
     id: serial('id').primaryKey(),
-    projectId: integer('project_id')
-      .notNull()
-      .references(() => project.id, { onDelete: 'cascade' }),
+    projectId: integer('project_id').references(() => project.id, { onDelete: 'cascade' }),
+    teamId: integer('team_id').references(() => team.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     // What the team commits to in this cycle (the sprint goal). Empty when unset.
     goal: text('goal').notNull().default(''),
@@ -1854,12 +1871,17 @@ export const cycle = pgTable(
     // runs on its dates; once set it is never cleared, and end_date keeps the date
     // the cycle was planned to run until.
     completedAt: timestamp('completed_at', { withTimezone: true }),
+    // When cycles/rollover.ts moved the cycle's unfinished issues on after it ended on its
+    // dates, also set when it had none.
+    rolledOverAt: timestamp('rolled_over_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     check('cycle_dates_check', sql`${t.endDate} >= ${t.startDate}`),
+    check('cycle_owner_check', sql`(${t.projectId} IS NULL) <> (${t.teamId} IS NULL)`),
     index('cycle_project_idx').on(t.projectId, t.startDate),
+    index('cycle_team_idx').on(t.teamId, t.startDate),
   ],
 );
 
@@ -1874,13 +1896,13 @@ export const issue = pgTable(
     typeId: integer('type_id').references(() => issueType.id, {
       onDelete: 'set null',
     }),
-    // The initiative this issue belongs to (project-scoped). Nullable; deleting an
+    // The initiative this issue belongs to, one of its workspace. Nullable; deleting an
     // initiative unlinks its issues rather than deleting them (like type_id).
     initiativeId: integer('initiative_id').references(() => initiative.id, {
       onDelete: 'set null',
     }),
-    // The cycle this issue is planned into (project-scoped). Nullable; deleting a
-    // cycle unlinks its issues rather than deleting them.
+    // The cycle this issue is planned into: one of its project, or of its team. Nullable;
+    // deleting a cycle unlinks its issues rather than deleting them.
     cycleId: integer('cycle_id').references(() => cycle.id, {
       onDelete: 'set null',
     }),
@@ -2125,6 +2147,27 @@ export const issueWatcher = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.issueId, t.userId] })],
+);
+
+// The issues a user added to their favorites. Favorites are personal: they list the
+// issue in the Favorites group of that user's sidebar, across projects. position is the
+// user's own order: a new favorite goes last, and the user can drag it elsewhere.
+export const issueFavorite = pgTable(
+  'issue_favorite',
+  {
+    issueId: integer('issue_id')
+      .notNull()
+      .references(() => issue.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.issueId, t.userId] }),
+    index('issue_favorite_user_idx').on(t.userId, t.position),
+  ],
 );
 
 export const issueFieldValue = pgTable(
@@ -3151,12 +3194,13 @@ export const notification = pgTable(
 // project_id carries no foreign key on purpose. Deleting a project cascades into
 // its issues, and each of those deletes fires a trigger that inserts a row here
 // for a project that is already gone — a foreign key would abort the delete. The
-// rows are removed by the trigger on project instead.
+// rows are removed by the trigger on project instead. A global initiative's row has
+// none: the api checks it against the initiative's workspace.
 export const revision = pgTable(
   'revision',
   {
     scope: text('scope').primaryKey(),
-    projectId: integer('project_id').notNull(),
+    projectId: integer('project_id'),
     rev: bigint('rev', { mode: 'number' }).notNull().default(0),
   },
   // Backs both the project cleanup and the membership join the read does.

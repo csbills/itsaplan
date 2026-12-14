@@ -21,6 +21,7 @@
   "subtasksDone": "{done} dari {total} subtugas selesai",
   "wip": {
     "reached": "{column} telah mencapai batas {limit} issue.",
+    "reachedIn": "{column} di {project} telah mencapai batas {limit} issue.",
     "tooltip": "Batas pekerjaan yang sedang berlangsung: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} dari {total} / {max}",
@@ -135,7 +136,6 @@
     "noColumn": "{project} tidak punya kolom “{name}”.",
     "noType": "{project} tidak punya tipe “{name}”.",
     "noCycle": "Siklus “{name}” tidak ada di {project}.",
-    "noInitiative": "Inisiatif “{name}” tidak ada di {project}.",
     "noMember": "{name} bukan anggota {project}.",
     "moved": "Dipindahkan sebagai {identifier}"
   },

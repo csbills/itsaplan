@@ -21,6 +21,7 @@
   "subtasksDone": "{done} de {total} subtareas completadas",
   "wip": {
     "reached": "{column} está en su límite de {limit} tickets.",
+    "reachedIn": "{column} en {project} está en su límite de {limit} tickets.",
     "tooltip": "Límite de trabajo en curso: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} de {total} / {max}",
@@ -135,7 +136,6 @@
     "noColumn": "{project} no tiene la columna «{name}».",
     "noType": "{project} no tiene el tipo «{name}».",
     "noCycle": "El ciclo «{name}» no está en {project}.",
-    "noInitiative": "La iniciativa «{name}» no está en {project}.",
     "noMember": "{name} no es miembro de {project}.",
     "moved": "Movido como {identifier}"
   },

@@ -71,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "전체",
-    "open": "열린 항목만"
+    "open": "열린 항목만",
+    "parentStatus": "상위 이슈와 같은 상태"
   },
   "weekStart": {
     "6": "토요일",
@@ -118,7 +119,8 @@
     "subtasks": "하위 이슈",
     "cardProperties": "카드 속성",
     "columns": "열",
-    "dates": "날짜"
+    "dates": "날짜",
+    "properties": "속성"
   },
   "layoutCommand": "{layout} 보기"
 }

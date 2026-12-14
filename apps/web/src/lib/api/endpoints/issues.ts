@@ -485,6 +485,9 @@ export interface AllIssuesQuery {
   assigneeUserId?: string;
   stateTypes?: StateType[];
   dueTo?: string;
+  // In a running cycle that ends between these days.
+  cycleEndFrom?: string;
+  cycleEndTo?: string;
   projectIds?: number[];
   sort?: 'updated' | 'dueDate' | 'priority';
   dir?: 'asc' | 'desc';
@@ -496,6 +499,8 @@ export const listAllIssues = (params: AllIssuesQuery) => {
   if (params.assigneeUserId) qs.set('assigneeUserId', params.assigneeUserId);
   if (params.stateTypes?.length) qs.set('stateTypes', params.stateTypes.join(','));
   if (params.dueTo) qs.set('dueTo', params.dueTo);
+  if (params.cycleEndFrom) qs.set('cycleEndFrom', params.cycleEndFrom);
+  if (params.cycleEndTo) qs.set('cycleEndTo', params.cycleEndTo);
   if (params.projectIds?.length) qs.set('projectIds', params.projectIds.join(','));
   if (params.sort) qs.set('sort', params.sort);
   if (params.dir) qs.set('dir', params.dir);
@@ -503,15 +508,20 @@ export const listAllIssues = (params: AllIssuesQuery) => {
   return request<CrossProjectIssueHit[]>(`/issues?${qs.toString()}`);
 };
 
-// What the tabs of the home page count: "For you" covers the open issues due by `dueTo`.
+// What the tabs of the home page count: "For you" covers the open issues due by `dueTo` and
+// those in a running cycle that ends between the days of `cycleEnd`.
 export interface HomeCounts {
   forYou: number;
   myIssues: number;
   invites: number;
 }
 
-export const getHomeCounts = (projectIds: number[] | null, dueTo: string) => {
-  const qs = new URLSearchParams({ dueTo });
+export const getHomeCounts = (
+  projectIds: number[] | null,
+  dueTo: string,
+  cycleEnd: { from: string; to: string },
+) => {
+  const qs = new URLSearchParams({ dueTo, cycleEndFrom: cycleEnd.from, cycleEndTo: cycleEnd.to });
   if (projectIds) qs.set('projectIds', projectIds.join(','));
   return request<HomeCounts>(`/me/home/counts?${qs.toString()}`);
 };
@@ -526,6 +536,31 @@ export const linkIssues = (issueId: number, targetIssueId: number, kind: IssueLi
 
 export const unlinkIssues = (issueId: number, linkId: number) =>
   request<void>(`/issues/${issueId}/links/${linkId}`, { method: 'DELETE' });
+
+// An issue in the signed-in user's Favorites, the sidebar group across projects.
+export interface FavoriteIssue {
+  id: number;
+  sequenceNumber: number;
+  identifier: string;
+  title: string;
+  archived: boolean;
+  column: { stateType: StateType; color: string };
+  projectId: number;
+  projectRef: string;
+}
+
+// The signed-in user's favorite issues across projects, in their own order.
+export const listFavoriteIssues = () => request<FavoriteIssue[]>('/issues/favorites');
+
+export const setIssueFavorite = (issueId: number, favorite: boolean) =>
+  request<void>(`/issues/${issueId}/favorite`, { method: favorite ? 'PUT' : 'DELETE' });
+
+// Puts the favorites in this order, from the top, and returns the list.
+export const reorderFavoriteIssues = (orderedIds: number[]) =>
+  request<FavoriteIssue[]>('/issues/favorites/reorder', {
+    method: 'PUT',
+    body: JSON.stringify({ orderedIds }),
+  });
 
 // Following an issue. The singular routes act on the signed-in user; the
 // watcher routes let an editor curate other project members. Every route

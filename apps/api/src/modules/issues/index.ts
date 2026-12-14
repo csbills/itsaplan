@@ -84,6 +84,12 @@ import {
 } from './subtasks';
 import { isEligibleIssueWatcher, listIssueWatchers, setIssueWatching } from './watchers';
 import {
+  addFavoriteIssue,
+  listFavoriteIssues,
+  removeFavoriteIssue,
+  reorderFavoriteIssues,
+} from './favorites';
+import {
   createWorklog,
   deleteWorklog,
   getWorklogRef,
@@ -137,6 +143,7 @@ import {
   IssueResponse,
   UpdatedIssueResponse,
   IssueLinkResponse,
+  FavoriteIssueResponse,
   IssueWatcherResponse,
   issueWatcherParams,
   ChecklistItemResponse,
@@ -387,9 +394,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   })
   .post(
     '/projects/:projectKey/issues',
-    async ({ project, body, user, set }) => {
+    async ({ project, body, user, set, request }) => {
       set.status = 201;
-      return createIssue(project, body, requireUser(user).id);
+      return createIssue(project, body, requireUser(user).id, { headers: request.headers });
     },
     {
       body: createIssueBody,
@@ -413,12 +420,13 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // Applies one patch to every listed issue.
   .patch(
     '/projects/:projectKey/issues/bulk',
-    async ({ project, body, user }) => {
+    async ({ project, body, user, request }) => {
       const updated = await bulkUpdateIssues(
         project.id,
         issueSelection(project.key, body),
         body.patch,
         requireUser(user).id,
+        request.headers,
       );
       return { updated };
     },
@@ -781,6 +789,46 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     },
   )
 
+  // The caller's favorites in every project they may read work items in, in their own
+  // order: the Favorites group of the sidebar. Before /issues/:issueId, like search.
+  .get(
+    '/issues/favorites',
+    async ({ user, request }) => {
+      const userId = requireUser(user).id;
+      return listFavoriteIssues(await crossProjectScope(userId, request), userId);
+    },
+    {
+      response: { 200: t.Array(FavoriteIssueResponse), ...errors(401) },
+      detail: {
+        summary: 'List favorite issues',
+        description:
+          'List your favorite issues across the projects you can read, in your own order.',
+        ...requiresPermission(['work_items', 'read']),
+      },
+    },
+  )
+
+  // The order is the caller's own, so arranging it needs no permission in a project.
+  .put(
+    '/issues/favorites/reorder',
+    async ({ user, body, request }) => {
+      const userId = requireUser(user).id;
+      await reorderFavoriteIssues(userId, body.orderedIds);
+      return listFavoriteIssues(await crossProjectScope(userId, request), userId);
+    },
+    {
+      body: OrderedIdsSchema,
+      response: { 200: t.Array(FavoriteIssueResponse), ...errors(400, 401) },
+      detail: {
+        summary: 'Reorder favorite issues',
+        description:
+          'Set the order of your favorite issues: orderedIds lists issue ids from the top, ' +
+          'and the favorites it leaves out follow in their order so far. ' +
+          'An id that is not among your favorites is skipped.',
+      },
+    },
+  )
+
   // The list_issues filters that mean the same in every project, over every project the
   // caller may read work items in. Empty values mean "any", as on list_issues.
   .get(
@@ -812,6 +860,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           updatedFrom: instantParam('updatedFrom', query.updatedFrom),
           updatedTo: instantParam('updatedTo', query.updatedTo),
           cycleIds: csvIds(query.cycleIds),
+          cycleEndFrom: str(query.cycleEndFrom),
+          cycleEndTo: str(query.cycleEndTo),
           parentIds: csvIds(query.parentIds),
           stateTypes: stateTypes?.length ? (stateTypes as IssueStateType[]) : undefined,
           sort: query.sort,
@@ -837,7 +887,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   )
 
   // The counters of the home page's tabs in one request, so each tab reads its list only when
-  // it opens. "For you" is the open issues due by dueTo and the unread mentions, an issue once.
+  // it opens. "For you" is the open issues due by dueTo, those in a cycle that ends between
+  // cycleEndFrom and cycleEndTo, and the unread mentions, an issue once.
   .get(
     '/me/home/counts',
     async ({ user, query, request }) => {
@@ -846,14 +897,22 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       const picked = idList(query.projectIds);
       const projectIds = picked ? scope.filter((id) => picked.includes(id)) : scope;
       const mine = { assigneeUserId: account.id, stateTypes: OPEN_STATE_TYPES };
-      const [open, due, mentioned, invites] = await Promise.all([
+      const ending = query.cycleEndFrom && query.cycleEndTo;
+      const [open, due, inEndingCycle, mentioned, invites] = await Promise.all([
         issueIdsInProjects(projectIds, mine),
         issueIdsInProjects(projectIds, { ...mine, dueTo: query.dueTo }),
+        ending
+          ? issueIdsInProjects(projectIds, {
+              ...mine,
+              cycleEndFrom: query.cycleEndFrom,
+              cycleEndTo: query.cycleEndTo,
+            })
+          : [],
         unreadMentionIssueIds(account.id, projectIds),
         user?.emailVerified && user.email ? countReceivedInvites(user.email) : 0,
       ]);
       return {
-        forYou: new Set([...due, ...mentioned]).size,
+        forYou: new Set([...due, ...inEndingCycle, ...mentioned]).size,
         myIssues: open.length,
         invites,
       };
@@ -865,9 +924,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         ...requiresPermission(['work_items', 'read']),
         summary: 'Count the home page tabs',
         description:
-          'Count what the tabs of your home page list: your open issues due by dueTo and the ' +
-          'issues you are mentioned in and have not read, your open issues, and the ' +
-          'invitations waiting for you.',
+          'Count what the tabs of your home page list: your open issues due by dueTo or in a ' +
+          'cycle that ends between cycleEndFrom and cycleEndTo, and the issues you are ' +
+          'mentioned in and have not read; your open issues; and the invitations waiting for ' +
+          'you.',
       },
     },
   )
@@ -928,13 +988,14 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // a column (position).
   .patch(
     '/issues/:issueId',
-    async ({ params, body, user, projectId }) => {
+    async ({ params, body, user, projectId, request }) => {
       const actorUserId = requireUser(user).id;
       const issueId = params.issueId;
       const { labelIds, ...patch } = body;
       const movedByAutomation: AutomationMove[] = [];
       const issue = await updateIssue(issueId, patch, actorUserId, {
         automationMoves: movedByAutomation,
+        headers: request.headers,
       });
       if (!issue) throw new HttpError(404, 'Issue not found');
       if (labelIds) {
@@ -977,8 +1038,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // the next number there; the old identifier keeps resolving to it.
   .post(
     '/issues/:issueId/move',
-    async ({ params, body, target, user }) =>
-      moveIssue(params.issueId, target, body.columnId, requireUser(user).id),
+    async ({ params, body, target, user, request }) =>
+      moveIssue(params.issueId, target, body.columnId, requireUser(user).id, request.headers),
     {
       params: issueParams,
       body: moveIssueBody,
@@ -990,8 +1051,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         description:
           'Move an issue and its subtasks to another project in the same team. Each moved issue ' +
           'gets a new number. Its old identifier still resolves. Column, type, labels and custom ' +
-          'fields are matched by name. Cycle, initiative ' +
-          'and links to issues that stay behind are dropped.',
+          'fields are matched by name. The initiative stays. Cycle and links to issues that ' +
+          'stay behind are dropped.',
         ...mcpCompactTool('move_issue', issueWriteCompact),
       },
     },
@@ -1609,6 +1670,40 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'Delete a time entry. Your own entry needs work_items edit. Only a project owner can ' +
           "delete another member's entry.",
         ...mcpTool('delete_worklog'),
+      },
+    },
+  )
+
+  .put(
+    '/issues/:issueId/favorite',
+    async ({ params, user }) => {
+      await addFavoriteIssue(params.issueId, requireUser(user).id);
+      return noContent();
+    },
+    {
+      params: issueParams,
+      workItem: 'read',
+      response: { 204: t.Void(), ...commonErrors },
+      detail: {
+        summary: 'Add an issue to favorites',
+        description: 'Add an issue to your favorites. A new favorite goes last.',
+      },
+    },
+  )
+
+  .delete(
+    '/issues/:issueId/favorite',
+    async ({ params, user }) => {
+      await removeFavoriteIssue(params.issueId, requireUser(user).id);
+      return noContent();
+    },
+    {
+      params: issueParams,
+      workItem: 'read',
+      response: { 204: t.Void(), ...commonErrors },
+      detail: {
+        summary: 'Remove an issue from favorites',
+        description: 'Remove an issue from your favorites.',
       },
     },
   )

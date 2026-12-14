@@ -78,8 +78,14 @@ import {
   getFieldTriggerAgent,
   isProjectAgent,
 } from '#modules/agents/core/service';
-import { getInitiativeProjectId } from '#modules/initiatives/service';
-import { cycleStatus, getCycleRef, type CycleStatus } from '#modules/cycles/service';
+import { reachesFromProject } from '#modules/initiatives/access';
+import {
+  FINISHED,
+  TODAY,
+  cycleStatus,
+  getCycleRef,
+  type CycleStatus,
+} from '#modules/cycles/service';
 import {
   assertAssignmentEligibility,
   getAssignmentEligibility,
@@ -746,6 +752,9 @@ export type IssueStateType = (typeof ISSUE_STATE_TYPES)[number];
 
 type CrossProjectFilters = FieldFilters & {
   cycleIds?: number[];
+  // In a cycle still running that ends between these days, both included.
+  cycleEndFrom?: string;
+  cycleEndTo?: string;
   parentIds?: number[];
   stateTypes?: IssueStateType[];
 };
@@ -758,6 +767,19 @@ function crossProjectConds(
   const conds: SQL[] = [inArray(issue.projectId, projectIds), ...fieldConds(filters)];
   if (!includeArchived) conds.push(isNull(issue.archivedAt));
   if (filters.cycleIds) conds.push(inArray(issue.cycleId, filters.cycleIds));
+  if (filters.cycleEndFrom !== undefined || filters.cycleEndTo !== undefined) {
+    const ending = db
+      .select({ id: cycle.id })
+      .from(cycle)
+      .where(
+        and(
+          sql`not ${FINISHED} and ${cycle.startDate} <= ${TODAY}`,
+          filters.cycleEndFrom === undefined ? undefined : gte(cycle.endDate, filters.cycleEndFrom),
+          filters.cycleEndTo === undefined ? undefined : lte(cycle.endDate, filters.cycleEndTo),
+        ),
+      );
+    conds.push(inArray(issue.cycleId, ending));
+  }
   if (filters.parentIds) conds.push(inArray(issue.parentId, filters.parentIds));
   if (filters.stateTypes) conds.push(inArray(projectColumn.stateType, filters.stateTypes));
   return conds;
@@ -963,23 +985,26 @@ async function assertDelegate(projectId: number, userId?: string | null): Promis
     throw new HttpError(400, 'Delegate must be an agent of this project');
 }
 
-// Enforces that a linked initiative belongs to the same project. Only checks when
-// set to a non-null value (clearing the link is always allowed). Throws 400
-// otherwise.
+// Enforces that a linked initiative is one the issue's project reaches for the person
+// linking it (reachableFromProject). Only checks when set to a non-null value (clearing
+// the link is always allowed). Throws 400 otherwise.
 async function assertInitiative(
   projectId: number,
   initiativeId: number | null | undefined,
+  actor: ActivityActor,
+  headers?: Headers,
 ): Promise<void> {
   if (initiativeId == null) return;
   await assertProjectFeature(projectId, 'initiatives');
-  if ((await getInitiativeProjectId(initiativeId)) !== projectId)
-    throw new HttpError(400, 'Initiative must belong to this project');
+  if (!(await reachesFromProject(projectId, initiativeId, actorId(actor), headers))) {
+    throw new HttpError(400, 'Initiative must be one of this workspace that you can see');
+  }
 }
 
-// Enforces that a linked cycle belongs to the same project and has not finished: a
-// completed cycle is the record of what it delivered, so no issue is planned into it
-// after the fact. Only checks when the link changes to a non-null value — clearing
-// it, and keeping the cycle an issue is already on, stay allowed. Throws 400
+// Enforces that a linked cycle belongs to the project or to its team and has not
+// finished: a completed cycle is the record of what it delivered, so no issue is planned
+// into it after the fact. Only checks when the link changes to a non-null value —
+// clearing it, and keeping the cycle an issue is already on, stay allowed. Throws 400
 // otherwise.
 async function assertCycle(
   projectId: number,
@@ -989,8 +1014,15 @@ async function assertCycle(
   if (cycleId == null || cycleId === currentCycleId) return;
   await assertProjectFeature(projectId, 'cycles');
   const ref = await getCycleRef(cycleId);
-  if (!ref || ref.projectId !== projectId)
-    throw new HttpError(400, 'Cycle must belong to this project');
+  const owned =
+    ref != null &&
+    (ref.projectId === projectId ||
+      (ref.teamId != null &&
+        (await db.$count(
+          projectTable,
+          and(eq(projectTable.id, projectId), eq(projectTable.teamId, ref.teamId)),
+        )) > 0));
+  if (!ref || !owned) throw new HttpError(400, 'Cycle must belong to this project or its team');
   if (ref.status === 'completed') throw new HttpError(400, 'A completed cycle takes no new issues');
 }
 
@@ -1081,7 +1113,12 @@ export async function createIssue(
   project: ProjectRow,
   input: NewIssueInput,
   actor?: ActivityActor,
-  opts?: { skipUnavailableAssignee?: boolean; skipWipLimit?: boolean; skipStatusRuns?: boolean },
+  opts?: {
+    skipUnavailableAssignee?: boolean;
+    skipWipLimit?: boolean;
+    skipStatusRuns?: boolean;
+    headers?: Headers;
+  },
 ): Promise<IssueRow> {
   const actorUserId = actorId(actor);
   const requestedAssignee = await resolveIssueAssignee(
@@ -1091,7 +1128,7 @@ export async function createIssue(
     opts?.skipUnavailableAssignee,
   );
   await assertDelegate(project.id, input.delegateUserId);
-  await assertInitiative(project.id, input.initiativeId);
+  await assertInitiative(project.id, input.initiativeId, actor, opts?.headers);
   await assertCycle(project.id, input.cycleId);
   await assertColumn(project.id, input.columnId);
   if (!opts?.skipWipLimit) await assertWipLimit(input.columnId);
@@ -1334,6 +1371,7 @@ export async function updateIssue(
     skipAutoAssignee?: boolean;
     // Appended with every issue the subtask automations move because of this update.
     automationMoves?: AutomationMove[];
+    headers?: Headers;
   },
 ): Promise<IssueRow | null> {
   const before = await loadSnapshot(id);
@@ -1351,7 +1389,7 @@ export async function updateIssue(
     before.assigneeUserId,
   );
   await assertDelegate(before.projectId, patch.delegateUserId);
-  await assertInitiative(before.projectId, patch.initiativeId);
+  await assertInitiative(before.projectId, patch.initiativeId, actor, opts?.headers);
   await assertCycle(before.projectId, patch.cycleId, before.cycleId);
   await assertColumn(before.projectId, patch.columnId);
   const movedToColumnId =
@@ -1608,19 +1646,19 @@ export async function issueIdInProject(
   return found;
 }
 
-// Moves a cycle's unfinished issues — the ones outside a completed or canceled
-// column — to another cycle, or off any cycle when targetCycleId is null. What the
-// cycle finished stays on it, so it keeps recording what it delivered. Runs the
+// Moves a cycle's unfinished issues of the given projects — the ones outside a completed
+// or canceled column — to another cycle, or off any cycle when targetCycleId is null. What
+// the cycle finished stays on it, so it keeps recording what it delivered. Runs the
 // single-issue update per issue, so each move lands in the feed like a hand-made
 // one. Returns how many issues moved.
 export async function transferCycleIssues(
-  projectId: number,
+  projectIds: number[],
   cycleId: number,
   targetCycleId: number | null,
   actorUserId?: string | null,
 ): Promise<number> {
   if (targetCycleId === cycleId) throw new HttpError(400, 'Target cycle must be a different cycle');
-  await assertCycle(projectId, targetCycleId);
+  for (const projectId of projectIds) await assertCycle(projectId, targetCycleId);
 
   const rows = await db
     .select({ id: issue.id })
@@ -1629,6 +1667,7 @@ export async function transferCycleIssues(
     .where(
       and(
         eq(issue.cycleId, cycleId),
+        inArray(issue.projectId, projectIds),
         isNull(issue.archivedAt),
         notInArray(projectColumn.stateType, ['completed', 'canceled']),
       ),
@@ -1643,6 +1682,7 @@ export async function bulkUpdateIssues(
   selection: IssueSelection,
   patch: IssuePatch,
   actorUserId?: string | null,
+  headers?: Headers,
 ): Promise<number> {
   const valid = await issuesInProject(projectId, selection);
   // The whole batch is checked against the limit and the checklists before any of it
@@ -1676,7 +1716,7 @@ export async function bulkUpdateIssues(
   } else {
     assertAssignmentEligibility(eligibility);
   }
-  for (const id of valid) await updateIssue(id, patch, actorUserId);
+  for (const id of valid) await updateIssue(id, patch, actorUserId, { headers });
   return valid.length;
 }
 
