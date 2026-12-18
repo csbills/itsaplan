@@ -142,6 +142,7 @@
     "project": "Proyecto",
     "projectHint": "La clave que prefija cada ticket y no puede cambiar.",
     "key": "Clave",
+    "ownerOnly": "Solo un propietario del proyecto cambia el nombre y la descripción.",
     "features": "Características",
     "featuresHint": "Las secciones que este proyecto muestra. Apagar una la oculta y conserva su contenido.",
     "featureHints": {
@@ -776,6 +777,14 @@
       "issue_type": "Tipos de ticket",
       "initiative": "Iniciativas",
       "worklog": "Registro de tiempo"
+    },
+    "log": {
+      "title": "Registro",
+      "lines": "{count, plural, one {# línea} other {# líneas}}",
+      "warnings": "{count, plural, one {# aviso} other {# avisos}}",
+      "errors": "{count, plural, one {# error} other {# errores}}",
+      "showEarlier": "{count, plural, one {Mostrar # línea anterior} other {Mostrar # líneas anteriores}}",
+      "repeated": "Escrita {count} veces, la última el {time}"
     }
   },
   "issueTemplates": {

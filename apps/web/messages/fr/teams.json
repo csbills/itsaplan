@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Réduire les sections",
     "expand": "Développer les sections",
+    "groups": {
+      "team": "Équipe",
+      "connections": "Connexions"
+    },
     "info": {
       "title": "Informations",
       "description": "L'équipe et votre place au sein de celle-ci."
@@ -64,25 +68,33 @@
     }
   },
   "info": {
-    "team": "Équipe",
-    "teamHint": "Le nom sous lequel les projets de l'équipe sont regroupés.",
     "slug": "URL",
-    "slugHint": "Obligatoire pour enregistrer les modifications. Lettres minuscules, chiffres et tirets.",
+    "slugHint": "Les liens vers l’équipe commencent par lui. Lettres minuscules, chiffres et tirets.",
     "slugInvalid": "Utilisez 2 à 40 lettres minuscules, chiffres ou tirets, en commençant par une lettre.",
+    "slugRedirects": "Une autre équipe ou un autre espace de travail avait cette URL. Ses anciens liens ne fonctionneront plus.",
     "role": "Votre rôle",
     "created": "Créé le",
     "leads": "Propriétaires et responsables",
     "leadsHint": "Les personnes qui peuvent gérer cette équipe et ses projets.",
     "saved": "Équipe enregistrée",
-    "leaveHint": "Vous conservez les projets dont vous êtes membre. Pour revenir, un propriétaire doit vous ajouter à nouveau.",
+    "leaveHint": "Vous quittez aussi tous les projets de l'équipe. Pour revenir, un propriétaire doit vous inviter.",
     "delete": {
       "action": "Supprimer l'équipe",
-      "hint": "Ses membres, rôles, modèles de projet, invitations, compétences, outils et intégrations sont supprimés avec elle. Les personnes conservent leur compte et leurs autres équipes.",
+      "hint": "L'équipe est supprimée avec ses paramètres. Les membres conservent leur compte et leurs autres équipes.",
       "blocked": "Supprimez d'abord les projets et les agents IA de l'équipe.",
+      "blockedPages": "Déplacez ou supprimez d'abord les pages Documents de l'équipe, ou demandez au propriétaire de l'espace.",
+      "pagesDeleted": "Ses pages Documents sont aussi supprimées : {count}.",
+      "pagesPrivate": "Privées, visibles seulement par leurs auteurs : {count}.",
       "title": "Supprimer {name} ?",
-      "description": "<strong>{name}</strong> est supprimée avec ses membres, rôles, modèles de projet, invitations, compétences, outils et intégrations. Les personnes conservent leur compte et leurs autres équipes. Cette action est irréversible.",
+      "description": "<strong>{name}</strong> est supprimée avec ses paramètres. Les membres conservent leur compte et leurs autres équipes. Cette action est irréversible.",
       "deleted": "Équipe supprimée"
     }
+  },
+  "slugChange": {
+    "redirect": "Les liens avec <code>{from}</code> ouvriront <code>{to}</code>.",
+    "lost": "Les liens avec <code>{previous}</code> ne fonctionneront plus.",
+    "once": "Seule la dernière ancienne URL est conservée. Après le prochain changement, les liens avec <code>{from}</code> ne fonctionneront plus.",
+    "confirm": "Changer l'URL"
   },
   "columns": {
     "project": "Projet",
@@ -127,8 +139,11 @@
     "renewing": "Renouvellement…"
   },
   "manage": {
-    "label": "Gérer les équipes",
+    "label": "Gérer l'espace de travail",
     "teams": "Équipes",
+    "yourTeams": "Vos équipes",
+    "otherTeams": "Autres équipes",
+    "noOtherTeams": "Aucune autre équipe",
     "empty": "Vous n'appartenez encore à aucune équipe.",
     "newTeam": "Nouvelle équipe",
     "leaveAction": "Quitter l'équipe",
@@ -767,7 +782,15 @@
     "triggerFieldCount": "{count, plural, one {# champ} other {# champs}}",
     "projectsCount": "Travaille dans {count, plural, one {# projet} other {# projets}}",
     "showAllProjects": "Afficher les {count} projets",
-    "changeProjects": "Modifier les projets"
+    "changeProjects": "Modifier les projets",
+    "home": {
+      "subtitle": "Agents IA auxquels vous avez accès dans {workspace}.",
+      "team": "Équipe",
+      "loadFailed": "Impossible de charger les agents",
+      "loadFailedHint": "Vérifiez votre connexion et réessayez.",
+      "noMatch": "Aucun agent trouvé",
+      "noMatchHint": "Essayez une autre recherche ou modifiez les filtres."
+    }
   },
   "members": {
     "roleSaved": "{name} est maintenant {role}",
@@ -799,17 +822,14 @@
     "general": "Général",
     "roles": {
       "owner": "Propriétaire",
-      "admin": "Administrateur"
+      "admin": "Responsable"
     },
     "titles": {
       "owner": "Propriétaire de l'espace",
-      "admin": "Administrateur de l'espace"
+      "admin": "Responsable de l'espace"
     },
     "info": {
-      "title": "Espace de travail",
       "description": "L'espace de travail auquel appartiennent vos équipes.",
-      "workspace": "Espace de travail",
-      "workspaceHint": "Le nom que tout le monde voit.",
       "slugHint": "Les liens vers l’espace de travail commencent par lui. Lettres minuscules, chiffres et tirets.",
       "slugOwnerOnly": "Seul le propriétaire modifie l'URL.",
       "role": "Votre rôle",
@@ -822,8 +842,20 @@
       "description": "Qui crée une équipe en est le propriétaire.",
       "ownerOnly": "Seul le propriétaire décide qui crée des équipes.",
       "owner": "Seulement le propriétaire",
-      "managers": "Le propriétaire et les administrateurs",
+      "managers": "Le propriétaire et les responsables",
       "members": "Tous les membres de ses équipes"
+    },
+    "joinRequests": {
+      "title": "Demandes d’accès",
+      "description": "Les personnes extérieures à l’espace de travail demandent à le rejoindre depuis leur écran d’accueil.",
+      "who": "Qui répond",
+      "whoHint": "Reçoivent chaque demande dans la boîte de réception et peuvent ajouter la personne à n’importe quel projet.",
+      "ownerOnly": "Seul le propriétaire choisit qui répond aux demandes.",
+      "owner": "Seul le propriétaire",
+      "managers": "Le propriétaire et les responsables",
+      "chosen": "Responsables choisis",
+      "noneChosen": "Personne n’est choisi, c’est donc le propriétaire qui répond.",
+      "saved": "Réglages des demandes enregistrés"
     },
     "runLimit": {
       "title": "Exécutions d'agents simultanées",
@@ -847,20 +879,20 @@
     },
     "managers": {
       "title": "Responsables",
-      "description": "Le propriétaire et les administrateurs gèrent l'espace de travail.",
-      "ownerOnly": "Le propriétaire et les administrateurs gèrent l'espace de travail. Seul le propriétaire ajoute ou retire des administrateurs.",
+      "description": "Le propriétaire et les responsables gèrent l'espace de travail.",
+      "ownerOnly": "Le propriétaire et les responsables gèrent l'espace de travail. Seul le propriétaire ajoute ou retire des responsables.",
       "person": "Personne",
       "role": "Rôle",
-      "addAction": "Ajouter un administrateur",
-      "addTitle": "Ajouter un administrateur",
+      "addAction": "Ajouter un responsable",
+      "addTitle": "Ajouter un responsable",
       "addDescription": "Choisissez quelqu'un dans les équipes de l'espace de travail.",
       "search": "Rechercher par nom ou e-mail",
       "noCandidates": "Personne à ajouter",
-      "added": "{name} est maintenant administrateur",
-      "removeAction": "Retirer l'administrateur",
-      "removeTitle": "Retirer {name} des administrateurs ?",
+      "added": "{name} est maintenant responsable",
+      "removeAction": "Retirer le responsable",
+      "removeTitle": "Retirer {name} des responsables ?",
       "removeDescription": "Cette personne reste dans ses équipes, mais ne peut plus gérer l'espace de travail.",
-      "removed": "{name} n'est plus administrateur"
+      "removed": "{name} n'est plus responsable"
     },
     "scim": {
       "title": "SCIM",
@@ -912,7 +944,9 @@
     "delete": {
       "action": "Supprimer l'espace de travail",
       "hint": "Ses équipes sont supprimées avec lui. Les personnes gardent leur compte et leurs autres équipes.",
-      "blocked": "Supprimez d'abord les projets et les agents IA de ses équipes.",
+      "blocked": "Supprimez d'abord les projets et les agents IA de ses équipes, ainsi que ses initiatives.",
+      "pagesDeleted": "Ses pages Documents sont aussi supprimées : {count}.",
+      "pagesPrivate": "Privées, visibles seulement par leurs auteurs : {count}.",
       "title": "Supprimer {name} ?",
       "description": "<strong>{name}</strong> et ses équipes sont supprimés. Les personnes gardent leur compte et leurs autres équipes. Cette action est irréversible.",
       "deleted": "Espace de travail supprimé"
@@ -922,6 +956,11 @@
       "description": "Ce que les agents de toutes les équipes ont dépensé en modèles."
     },
     "settingsGroup": "Paramètres",
+    "settingsGroups": {
+      "workspace": "Espace de travail",
+      "integrations": "Intégrations",
+      "access": "Accès"
+    },
     "modelPrices": {
       "title": "Prix des modèles",
       "description": "Consommation IA calcule le coût de chaque appel de modèle à ces prix, par million de tokens. Une modification recalcule aussi les appels passés.",
@@ -1004,7 +1043,7 @@
     "teamCycles": "Cycles d'équipe",
     "teamCyclesOn": "Tous les projets de l'équipe planifient dans les mêmes cycles, créés dans Accueil › Cycles.",
     "teamCyclesOff": "Chaque projet gère ses propres cycles.",
-    "managerOnly": "Les propriétaires et les managers de l'équipe et les administrateurs de l'espace le modifient.",
+    "managerOnly": "Les propriétaires et les managers de l'équipe et les responsables de l'espace le modifient.",
     "on": "Activé",
     "off": "Désactivé",
     "pastKept": "Les cycles terminés restent tels quels.",

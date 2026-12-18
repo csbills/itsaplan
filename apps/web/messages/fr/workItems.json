@@ -129,6 +129,7 @@
     "noType": "Aucun type",
     "noInitiative": "Aucune initiative",
     "noCycle": "Aucun cycle",
+    "noSource": "Aucune source",
     "noMember": "Aucune valeur"
   },
   "boardDrop": {
@@ -145,8 +146,8 @@
     "emptyTitle": "Aucun tableau pour l’instant",
     "emptyDescription": "Un tableau montre les tickets de plusieurs équipes et projets au même endroit.",
     "options": "Options du tableau",
-    "pin": "Épingler dans la barre latérale",
-    "unpin": "Retirer de la barre latérale",
+    "addFavorite": "Ajouter aux favoris",
+    "removeFavorite": "Retirer des favoris",
     "edit": "Modifier les filtres et l’affichage",
     "settings": "Paramètres du tableau",
     "delete": "Supprimer le tableau",
@@ -155,12 +156,7 @@
     "deleted": "Tableau supprimé",
     "saved": "Tableau enregistré",
     "created": "Tableau créé",
-    "name": "Nom",
     "namePlaceholder": "Version mobile",
-    "workspace": "Espace de travail",
-    "onlyMe": "Moi uniquement",
-    "sources": "Équipes et projets",
-    "wholeTeam": "tous les projets, y compris les nouveaux",
     "create": "Créer le tableau"
   }
 }

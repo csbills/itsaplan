@@ -142,6 +142,7 @@
     "project": "المشروع",
     "projectHint": "المفتاح بيتحط قبل رقم كل مهمة ومش هينفع يتغيّر بعد كده.",
     "key": "المفتاح",
+    "ownerOnly": "لا يغيّر الاسم والوصف إلا مالك المشروع.",
     "features": "الميزات",
     "featuresHint": "الأقسام اللي المشروع ده بيعرضها. لما توقف واحد بيتخفي بس محتواه بيفضل زي ما هو.",
     "featureHints": {
@@ -776,6 +777,14 @@
       "issue_type": "أنواع المهام",
       "initiative": "المبادرات",
       "worklog": "سجل الوقت"
+    },
+    "log": {
+      "title": "السجل",
+      "lines": "{count, plural, zero {لا أسطر} one {سطر واحد} two {سطران} few {# أسطر} many {# سطرًا} other {# سطر}}",
+      "warnings": "{count, plural, zero {لا تحذيرات} one {تحذير واحد} two {تحذيران} few {# تحذيرات} many {# تحذيرًا} other {# تحذير}}",
+      "errors": "{count, plural, zero {لا أخطاء} one {خطأ واحد} two {خطآن} few {# أخطاء} many {# خطأً} other {# خطأ}}",
+      "showEarlier": "{count, plural, one {عرض السطر السابق} two {عرض السطرين السابقين} few {عرض # أسطر سابقة} many {عرض # سطرًا سابقًا} other {عرض # سطر سابق}}",
+      "repeated": "كُتب {count} مرة، آخرها في {time}"
     }
   },
   "issueTemplates": {

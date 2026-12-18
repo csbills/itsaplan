@@ -50,6 +50,7 @@
     "assignee": "Responsável",
     "delegate": "Delegado",
     "initiative": "Iniciativa",
+    "changeInitiative": "Trocar iniciativa",
     "cycle": "Ciclo",
     "dueDate": "Data de vencimento",
     "clearDueDate": "Limpar data de vencimento",
@@ -114,7 +115,8 @@
     "archive": "Arquivar issue",
     "delete": "Excluir issue",
     "shareIssue": "Compartilhar issue",
-    "move": "Mover para outro projeto"
+    "move": "Mover para outro projeto",
+    "more": "Mais ações"
   },
   "actions": {
     "deleteTitle": "Excluir issue",
@@ -656,5 +658,6 @@
     "attemptNotRecorded": "Nenhuma etapa foi registrada nesta tentativa.",
     "contextTokens": "{size} tokens",
     "tokensSplit": "{input} de entrada · {output} de saída"
-  }
+  },
+  "hiddenParents": "Mais itens pai"
 }

@@ -142,6 +142,7 @@
     "project": "پروژه",
     "projectHint": "این کلید پیشوند همه تسک‌هاست و قابل تغییر نیست.",
     "key": "کلید",
+    "ownerOnly": "فقط مالک پروژه نام و توضیحات را تغییر می‌دهد.",
     "features": "قابلیت‌ها",
     "featuresHint": "بخش‌هایی که این پروژه نمایش می‌دهد. خاموش کردن هر کدام آن را پنهان می‌کند و محتوایش حفظ می‌شود.",
     "featureHints": {
@@ -776,6 +777,14 @@
       "issue_type": "انواع تسک",
       "initiative": "ابتکارها",
       "worklog": "گزارش کار"
+    },
+    "log": {
+      "title": "گزارش",
+      "lines": "{count, plural, one {# خط} other {# خط}}",
+      "warnings": "{count, plural, one {# هشدار} other {# هشدار}}",
+      "errors": "{count, plural, one {# خطا} other {# خطا}}",
+      "showEarlier": "{count, plural, one {نمایش # خط قبلی} other {نمایش # خط قبلی}}",
+      "repeated": "{count} بار نوشته شد، آخرین بار {time}"
     }
   },
   "issueTemplates": {

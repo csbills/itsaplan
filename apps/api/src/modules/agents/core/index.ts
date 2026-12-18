@@ -8,8 +8,11 @@ import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { teamParams } from '#modules/teams/model';
 import { workspaceParams } from '#modules/workspaces/model';
+import { AvatarResponse, uploadAvatarBody } from '#modules/avatars/model';
+import { clearUserAvatar, replaceUserAvatar } from '#modules/avatars/service';
 import { runsTeam } from '#modules/teams/service';
 import { paginate } from '#shared/pagination';
+import { valueList } from '#shared/schemas';
 import {
   listAgents,
   listHomeChatAgents,
@@ -25,6 +28,12 @@ import {
   assertFullAgentAccess,
   withCanManage,
   queueApiRun,
+  listWorkspaceAgents,
+  workspaceAgentProviders,
+  workspaceAgentScope,
+  type AgentKind,
+  type AgentTriggerKind,
+  type WorkspaceAgentPick,
 } from './service';
 import {
   AgentAnalyticsResponse,
@@ -33,6 +42,8 @@ import {
   AgentTraceDetailResponse,
   AgentTracePageResponse,
   AiAgentListResponse,
+  AiAgentPageResponse,
+  AgentProviderOptionsResponse,
   HomeChatAgentListResponse,
   HomeChatAccessResponse,
   ProjectAgentListResponse,
@@ -61,6 +72,8 @@ import {
   traceParams,
   tracesQuery,
   updateAgentBody,
+  workspaceAgentOptionsQuery,
+  workspaceAgentPageQuery,
 } from './model';
 import { streamAgent, type AgentRunEvent, type RunOpts } from './runtime';
 import { QUEUED_POLL_SECONDS } from './run-queue';
@@ -88,6 +101,11 @@ import {
   starThread,
   threadMessages,
 } from './chat-threads';
+
+const agentPick = (query: { teamIds?: string; projectIds?: string }): WorkspaceAgentPick => ({
+  teamIds: valueList(query.teamIds)?.map(Number),
+  projectIds: valueList(query.projectIds)?.map(Number),
+});
 
 // Run options for an interactive chat run (the test chat): the caller owns the memory
 // thread and is named to the agent as the requester. A supplied thread id must be one
@@ -326,6 +344,45 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
     },
   )
 
+  // The avatar is its bot user's image, so every place that shows the agent through its
+  // user shows it.
+  .post(
+    '/teams/:teamId/ai-agents/:agentId/avatar',
+    async ({ params, membership, body }) => {
+      const agent = await requireVisibleAgent(params.agentId, membership);
+      await assertFullAgentAccess(membership, params.agentId);
+      return { image: await replaceUserAvatar(agent.userId, agent.image, body.file) };
+    },
+    {
+      params: agentParams,
+      body: uploadAvatarBody,
+      teamPermission: ['ai_agents', 'edit'],
+      response: { 200: AvatarResponse, ...commonErrors, ...errors(413, 502) },
+      detail: {
+        summary: "Upload an AI agent's avatar",
+        description:
+          'Set the image an agent shows in place of its initial: a PNG, JPEG, GIF, WebP or ' +
+          'AVIF file.',
+      },
+    },
+  )
+
+  .delete(
+    '/teams/:teamId/ai-agents/:agentId/avatar',
+    async ({ params, membership }) => {
+      const agent = await requireVisibleAgent(params.agentId, membership);
+      await assertFullAgentAccess(membership, params.agentId);
+      await clearUserAvatar(agent.userId, agent.image);
+      return noContent();
+    },
+    {
+      params: agentParams,
+      teamPermission: ['ai_agents', 'edit'],
+      response: { 204: t.Void(), ...commonErrors },
+      detail: { summary: "Remove an AI agent's avatar" },
+    },
+  )
+
   // The agent's run history: the triggered runs (a mention or a delegation) queued for
   // it, newest first, paginated. Test-chat runs are not recorded here. A run carries
   // the prompt it was given and what it answered, so it is bounded to the projects the
@@ -499,6 +556,71 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       description: 'Their id, name, kind and model, for any member of the project.',
     },
   })
+
+  .get(
+    '/workspaces/:workspaceId/ai-agents',
+    async ({ user, params, query, request }) => {
+      const userId = requireUser(user).id;
+      const scope = await workspaceAgentScope(
+        userId,
+        params.workspaceId,
+        agentPick(query),
+        request.headers,
+      );
+      return paginate(query, (window) =>
+        listWorkspaceAgents(userId, scope, window, {
+          search: query.search,
+          kinds: valueList(query.kind) as AgentKind[] | undefined,
+          triggers: valueList(query.trigger) as AgentTriggerKind[] | undefined,
+          providers: valueList(query.provider),
+          newProjects: valueList(query.newProjects)?.map((value) => value === 'on'),
+        }),
+      );
+    },
+    {
+      params: workspaceParams,
+      query: workspaceAgentPageQuery,
+      response: { 200: AiAgentPageResponse, ...commonErrors },
+      detail: {
+        summary: "List the AI agents of a workspace's teams",
+        description:
+          "List the AI agents of the workspace's teams you read agents in, as each team's agent " +
+          'list shows them, one page at a time, by name; by team or project, text in the name, ' +
+          'handle or model, kind, trigger, model provider and whether the team adds them to its ' +
+          'new projects. ' +
+          'For one team, use list_ai_agents.',
+        ...requiresPermission(['ai_agents', 'read']),
+        ...mcpTool('list_workspace_ai_agents'),
+      },
+    },
+  )
+
+  .get(
+    '/workspaces/:workspaceId/ai-agents/providers/options',
+    async ({ user, params, query, request }) => {
+      const userId = requireUser(user).id;
+      const scope = await workspaceAgentScope(
+        userId,
+        params.workspaceId,
+        agentPick(query),
+        request.headers,
+      );
+      return workspaceAgentProviders(userId, scope);
+    },
+    {
+      params: workspaceParams,
+      query: workspaceAgentOptionsQuery,
+      response: { 200: AgentProviderOptionsResponse, ...commonErrors },
+      detail: {
+        summary: "List the model providers of a workspace's AI agents",
+        description:
+          'The model providers of the agents list_workspace_ai_agents can list, by label: the ' +
+          'values it takes in `provider`.',
+        ...requiresPermission(['ai_agents', 'read']),
+        ...mcpTool('list_workspace_ai_agent_providers'),
+      },
+    },
+  )
 
   // The answer is not waited for: a run can take longer than a proxy holds a quiet
   // request open, or than an MCP client waits for a tool result.

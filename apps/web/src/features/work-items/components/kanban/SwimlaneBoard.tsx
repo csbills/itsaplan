@@ -17,6 +17,7 @@ import { useBoardDnd } from '../../hooks/useBoardDnd';
 import { useMoveIssues } from '../../hooks/useMoveIssues';
 import { wipStateFor } from '../../utils/wipLimit';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
+import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
 import { useSelection } from '../../context/useSelection';
 import { GroupDot } from '../shared/GroupDot';
 import { WipCount } from './WipCount';
@@ -95,6 +96,13 @@ export default function SwimlaneBoard({
     });
   }
 
+  // Swimlane by swimlane, each from its first column on.
+  usePublishIssueOrder(
+    rows
+      .filter((row) => !collapsed.values.has(row.swimlane.key))
+      .flatMap((row) => row.cells.flatMap((cell) => cell.issues.map((i) => i.id))),
+  );
+
   // Every visible issue id per column, across swimlanes — the target of a column
   // header's select-all.
   const idsByColumn = new Map<string, number[]>();
@@ -156,7 +164,7 @@ export default function SwimlaneBoard({
         <div style={{ width: innerWidth }}>
           {/* Column header row, sticky so it stays put while swimlanes scroll. */}
           <div
-            className="sticky top-0 z-10 flex gap-3 border-b bg-background px-4 py-2"
+            className="sticky top-0 z-10 flex gap-3 border-b border-divider bg-background px-4 py-2"
             onClick={(e) => e.stopPropagation()}
           >
             {columns.map((column) => (

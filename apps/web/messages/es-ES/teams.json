@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Contraer secciones",
     "expand": "Expandir secciones",
+    "groups": {
+      "team": "Equipo",
+      "connections": "Conexiones"
+    },
     "info": {
       "title": "Información",
       "description": "El equipo y tu lugar en él."
@@ -64,25 +68,33 @@
     }
   },
   "info": {
-    "team": "Equipo",
-    "teamHint": "El nombre bajo el que se agrupan los proyectos del equipo.",
     "slug": "URL",
-    "slugHint": "Obligatoria para guardar los cambios. Letras minúsculas, números y guiones.",
+    "slugHint": "Los enlaces al equipo empiezan por él. Letras minúsculas, números y guiones.",
     "slugInvalid": "Usa de 2 a 40 letras minúsculas, números o guiones, empezando por una letra.",
+    "slugRedirects": "Otro equipo o espacio de trabajo tenía esta URL. Sus enlaces antiguos dejarán de funcionar.",
     "role": "Tu rol",
     "created": "Creada",
     "leads": "Propietarios y administradores",
     "leadsHint": "Personas que pueden gestionar este equipo y sus proyectos.",
     "saved": "Equipo guardado",
-    "leaveHint": "Conservas los proyectos de los que eres miembro. Para volver a unirte, un propietario tiene que añadirte de vuelta.",
+    "leaveHint": "También dejas todos los proyectos del equipo. Para volver, un propietario tiene que invitarte.",
     "delete": {
       "action": "Eliminar equipo",
-      "hint": "Se eliminan con él sus miembros, roles, plantillas de proyecto, invitaciones, habilidades, herramientas e integraciones. Las personas conservan sus cuentas y sus otros equipos.",
+      "hint": "El equipo se elimina con su configuración. Los miembros conservan sus cuentas y sus otros equipos.",
       "blocked": "Elimina primero los proyectos y los agentes de IA del equipo.",
+      "blockedPages": "Mueve o elimina primero las páginas de Documentos del equipo, o pídeselo al propietario del espacio.",
+      "pagesDeleted": "También se eliminan sus páginas de Documentos: {count}.",
+      "pagesPrivate": "Privadas, que solo ven sus autores: {count}.",
       "title": "¿Eliminar {name}?",
-      "description": "<strong>{name}</strong> se elimina junto con sus miembros, roles, plantillas de proyecto, invitaciones, habilidades, herramientas e integraciones. Las personas conservan sus cuentas y sus otros equipos. No se puede deshacer.",
+      "description": "<strong>{name}</strong> se elimina con su configuración. Los miembros conservan sus cuentas y sus otros equipos. No se puede deshacer.",
       "deleted": "Equipo eliminado"
     }
+  },
+  "slugChange": {
+    "redirect": "Los enlaces con <code>{from}</code> abrirán <code>{to}</code>.",
+    "lost": "Los enlaces con <code>{previous}</code> dejarán de funcionar.",
+    "once": "Solo se conserva la última URL anterior. Tras el próximo cambio, los enlaces con <code>{from}</code> dejarán de funcionar.",
+    "confirm": "Cambiar URL"
   },
   "columns": {
     "project": "Proyecto",
@@ -127,8 +139,11 @@
     "renewing": "Renovando…"
   },
   "manage": {
-    "label": "Gestionar equipos",
+    "label": "Gestionar espacio de trabajo",
     "teams": "Equipos",
+    "yourTeams": "Tus equipos",
+    "otherTeams": "Otros equipos",
+    "noOtherTeams": "No hay otros equipos",
     "empty": "Todavía no pertenece a ningún equipo.",
     "newTeam": "Nuevo equipo",
     "leaveAction": "Abandonar el equipo",
@@ -638,7 +653,7 @@
       "issues": "Tickets",
       "initiatives": "Iniciativas",
       "cycles": "Ciclos",
-      "documents": "Docs",
+      "documents": "Documentos",
       "notes": "Lienzos de notas",
       "project": "Proyecto"
     },
@@ -767,7 +782,15 @@
     "triggerFieldCount": "{count, plural, one {# campo} other {# campos}}",
     "projectsCount": "Trabaja en {count, plural, one {# proyecto} other {# proyectos}}",
     "showAllProjects": "Ver los {count} proyectos",
-    "changeProjects": "Cambiar proyectos"
+    "changeProjects": "Cambiar proyectos",
+    "home": {
+      "subtitle": "Agentes de IA disponibles para ti en {workspace}.",
+      "team": "Equipo",
+      "loadFailed": "No se pudieron cargar los agentes",
+      "loadFailedHint": "Comprueba tu conexión e inténtalo otra vez.",
+      "noMatch": "No se encontraron agentes",
+      "noMatchHint": "Prueba otra búsqueda o cambia los filtros."
+    }
   },
   "members": {
     "roleSaved": "{name} es ahora {role}",
@@ -799,17 +822,14 @@
     "general": "General",
     "roles": {
       "owner": "Propietario",
-      "admin": "Administrador"
+      "admin": "Responsable"
     },
     "titles": {
       "owner": "Propietario del espacio",
-      "admin": "Administrador del espacio"
+      "admin": "Responsable del espacio"
     },
     "info": {
-      "title": "Espacio de trabajo",
       "description": "El espacio de trabajo al que pertenecen tus equipos.",
-      "workspace": "Espacio de trabajo",
-      "workspaceHint": "El nombre que ve todo el mundo.",
       "slugHint": "Los enlaces al espacio de trabajo empiezan por él. Letras minúsculas, números y guiones.",
       "slugOwnerOnly": "Solo el propietario cambia la URL.",
       "role": "Tu rol",
@@ -822,8 +842,20 @@
       "description": "Quien crea un equipo es su propietario.",
       "ownerOnly": "Solo el propietario decide quién crea equipos.",
       "owner": "Solo el propietario",
-      "managers": "El propietario y los administradores",
+      "managers": "El propietario y los responsables",
       "members": "Todos los de sus equipos"
+    },
+    "joinRequests": {
+      "title": "Solicitudes de acceso",
+      "description": "Las personas de fuera del espacio de trabajo piden unirse desde su pantalla de inicio.",
+      "who": "Quién responde",
+      "whoHint": "Reciben cada solicitud en la bandeja de entrada y pueden añadir a la persona a cualquier proyecto.",
+      "ownerOnly": "Solo el propietario elige quién responde a las solicitudes.",
+      "owner": "Solo el propietario",
+      "managers": "El propietario y los responsables",
+      "chosen": "Responsables elegidos",
+      "noneChosen": "No hay nadie elegido, así que responde el propietario.",
+      "saved": "Ajustes de solicitudes guardados"
     },
     "runLimit": {
       "title": "Ejecuciones de agentes a la vez",
@@ -847,20 +879,20 @@
     },
     "managers": {
       "title": "Responsables",
-      "description": "El propietario y los administradores gestionan el espacio de trabajo.",
-      "ownerOnly": "El propietario y los administradores gestionan el espacio de trabajo. Solo el propietario añade o quita administradores.",
+      "description": "El propietario y los responsables gestionan el espacio de trabajo.",
+      "ownerOnly": "El propietario y los responsables gestionan el espacio de trabajo. Solo el propietario añade o quita responsables.",
       "person": "Persona",
       "role": "Rol",
-      "addAction": "Añadir administrador",
-      "addTitle": "Añadir administrador",
+      "addAction": "Añadir responsable",
+      "addTitle": "Añadir responsable",
       "addDescription": "Elige a alguien de los equipos del espacio de trabajo.",
       "search": "Buscar por nombre o correo",
       "noCandidates": "No hay nadie que añadir",
-      "added": "{name} ahora es administrador",
-      "removeAction": "Quitar administrador",
-      "removeTitle": "¿Quitar a {name} como administrador?",
+      "added": "{name} ahora es responsable",
+      "removeAction": "Quitar responsable",
+      "removeTitle": "¿Quitar a {name} como responsable?",
       "removeDescription": "Seguirá en sus equipos, pero no podrá gestionar el espacio de trabajo.",
-      "removed": "{name} ya no es administrador"
+      "removed": "{name} ya no es responsable"
     },
     "scim": {
       "title": "SCIM",
@@ -912,7 +944,9 @@
     "delete": {
       "action": "Eliminar espacio de trabajo",
       "hint": "Sus equipos se eliminan con él. Las personas conservan sus cuentas y sus otros equipos.",
-      "blocked": "Elimina primero los proyectos y los agentes de IA de sus equipos.",
+      "blocked": "Elimina primero los proyectos y los agentes de IA de sus equipos, y sus iniciativas.",
+      "pagesDeleted": "También se eliminan sus páginas de Documentos: {count}.",
+      "pagesPrivate": "Privadas, que solo ven sus autores: {count}.",
       "title": "¿Eliminar {name}?",
       "description": "<strong>{name}</strong> y sus equipos se eliminan. Las personas conservan sus cuentas y sus otros equipos. No se puede deshacer.",
       "deleted": "Espacio de trabajo eliminado"
@@ -922,6 +956,11 @@
       "description": "Lo que han gastado en modelos los agentes de todos los equipos."
     },
     "settingsGroup": "Ajustes",
+    "settingsGroups": {
+      "workspace": "Espacio de trabajo",
+      "integrations": "Integraciones",
+      "access": "Acceso"
+    },
     "modelPrices": {
       "title": "Precios de modelos",
       "description": "Consumo de IA calcula el coste de cada llamada a un modelo con estos precios, por 1M de tokens. Un cambio también recalcula las llamadas pasadas.",
@@ -1004,7 +1043,7 @@
     "teamCycles": "Ciclos de equipo",
     "teamCyclesOn": "Todos los proyectos del equipo planifican en los mismos ciclos, creados en Inicio › Ciclos.",
     "teamCyclesOff": "Cada proyecto lleva sus propios ciclos.",
-    "managerOnly": "Lo cambian los propietarios y los responsables del equipo y los administradores del espacio.",
+    "managerOnly": "Lo cambian los propietarios y los responsables del equipo y los responsables del espacio.",
     "on": "Activado",
     "off": "Desactivado",
     "pastKept": "Los ciclos terminados se quedan como están.",

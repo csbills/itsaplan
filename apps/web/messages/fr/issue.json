@@ -50,6 +50,7 @@
     "assignee": "Responsable",
     "delegate": "Délégué",
     "initiative": "Initiative",
+    "changeInitiative": "Changer d'initiative",
     "cycle": "Cycle",
     "dueDate": "Échéance",
     "clearDueDate": "Effacer l'échéance",
@@ -114,7 +115,8 @@
     "archive": "Archiver le ticket",
     "delete": "Supprimer le ticket",
     "shareIssue": "Partager le ticket",
-    "move": "Déplacer vers un autre projet"
+    "move": "Déplacer vers un autre projet",
+    "more": "Plus d’actions"
   },
   "actions": {
     "deleteTitle": "Supprimer le ticket",
@@ -656,5 +658,6 @@
     "attemptNotRecorded": "Aucune étape n'a été enregistrée pour cette tentative.",
     "contextTokens": "{size} tokens",
     "tokensSplit": "{input} en entrée · {output} en sortie"
-  }
+  },
+  "hiddenParents": "Autres parents"
 }

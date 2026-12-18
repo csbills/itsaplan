@@ -7,7 +7,7 @@ import { teamPath } from '@/utils/paths';
 import { useTeamsQuery } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import NewTeamModal from './components/NewTeamModal';
+import NewTeamModal from '@/components/layout/NewTeamModal';
 import TeamsPageView from './components/TeamsPageView';
 import TeamsRail from './components/TeamsRail';
 import WorkspaceSectionNav from './components/workspace/WorkspaceSectionNav';
@@ -61,7 +61,7 @@ export default function ManageTeamsLayout({ children }: { children: ReactNode })
               isPending={isPending}
               activeId={routeTeam?.id ?? null}
               onCreate={workspace?.canCreateTeam ? () => setCreating(true) : undefined}
-              workspaceRole={workspace?.role ?? null}
+              managesWorkspace={Boolean(workspace?.role)}
             />
           </div>
         )

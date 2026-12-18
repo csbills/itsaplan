@@ -16,7 +16,7 @@ describe('moving a document without a parent', () => {
     const parent = (await docs.post({ title: 'Parent' })).data!;
     const page = (await docs.post({ title: 'Page', parentId: parent.id })).data!;
 
-    const res = await docs({ documentId: page.id }).move.post({
+    const res = await api.documents({ documentId: page.id }).move.post({
       projectId: ops.id,
       version: page.version,
     });

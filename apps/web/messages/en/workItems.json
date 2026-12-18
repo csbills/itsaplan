@@ -129,6 +129,7 @@
     "noType": "No type",
     "noInitiative": "No initiative",
     "noCycle": "No cycle",
+    "noSource": "No source",
     "noMember": "No value"
   },
   "boardDrop": {
@@ -145,8 +146,8 @@
     "emptyTitle": "No boards yet",
     "emptyDescription": "A board shows the work items of several teams and projects in one place.",
     "options": "Board options",
-    "pin": "Pin to sidebar",
-    "unpin": "Unpin from sidebar",
+    "addFavorite": "Add to favorites",
+    "removeFavorite": "Remove from favorites",
     "edit": "Edit filters and display",
     "settings": "Board settings",
     "delete": "Delete board",
@@ -155,12 +156,7 @@
     "deleted": "Board deleted",
     "saved": "Board saved",
     "created": "Board created",
-    "name": "Name",
     "namePlaceholder": "Mobile release",
-    "workspace": "Workspace",
-    "onlyMe": "Only me",
-    "sources": "Teams and projects",
-    "wholeTeam": "all projects, new ones too",
     "create": "Create board"
   }
 }

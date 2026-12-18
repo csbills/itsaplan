@@ -365,7 +365,7 @@ const patchOnly = (patch: IssuePatch): GroupAssign => ({ patch, fields: [] });
 // One Project column / Table section when grouping by the chosen field. `key` is a
 // stable id (field-prefixed so different groupings never collide). `assign` is
 // what reassigns a issue dropped into this group; null marks a group that takes no
-// drop (the single 'none' group, a finished cycle).
+// drop (the single 'none' group, a finished cycle, a source).
 export interface IssueGroup {
   key: string;
   name: string;
@@ -389,9 +389,11 @@ export interface GroupLabels {
   noType: string;
   noInitiative: string;
   noCycle: string;
+  noSource: string;
   // The "No value" group of a member custom field, which has no name of its own.
   noMember: string;
   priority: (value: string) => string;
+  source: (value: string) => string;
   stateType: (value: StateType) => string;
 }
 
@@ -407,6 +409,14 @@ export function buildGroups(
   filters: FilterSet,
 ): IssueGroup[] {
   return allowedGroups(allGroups(project, group, labels), group, filters);
+}
+
+// The initiatives the loaded issues are in, by status, by title within one status.
+export function issueInitiatives(project: ProjectDetail): InitiativeRef[] {
+  const seen = new Map<number, InitiativeRef>();
+  for (const issue of project.issues)
+    if (issue.initiative) seen.set(issue.initiative.id, issue.initiative);
+  return [...seen.values()].sort(compareByGroupOrder);
 }
 
 function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabels): IssueGroup[] {
@@ -517,10 +527,7 @@ function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabel
       // carries its initiative). Initiatives with no issue on the board get no lane;
       // the full list is fetched on demand only where a picker needs it. "No
       // initiative" leads, then the lanes by status, by title within one status.
-      const seen = new Map<number, InitiativeRef>();
-      for (const issue of project.issues)
-        if (issue.initiative) seen.set(issue.initiative.id, issue.initiative);
-      const options = [...seen.values()].sort(compareByGroupOrder).map((i) => ({
+      const options = issueInitiatives(project).map((i) => ({
         key: `i${i.id}`,
         name: i.title,
         assign: patchOnly({ initiativeId: i.id }),
@@ -574,6 +581,22 @@ function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabel
             assign: null,
             values: [id, statusValue('completed')],
           })),
+      ];
+    }
+    case 'source': {
+      // No drop can change where an issue came from, so a source group takes none.
+      const sources = new Set<string>();
+      for (const issue of project.issues) if (issue.source) sources.add(issue.source);
+      return [
+        ...[...sources]
+          .map((source) => ({
+            key: `s:${source}`,
+            name: labels.source(source),
+            assign: null,
+            values: [source],
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+        { key: 's-none', name: labels.noSource, assign: null, values: [null] },
       ];
     }
     case 'none':
@@ -669,6 +692,8 @@ function groupValueOf(issue: Issue, group: GroupField): FilterValue {
       return issue.assigneeUserId;
     case 'delegate':
       return issue.delegateUserId;
+    case 'source':
+      return issue.source;
     case 'priority':
       return issue.priority || null;
     case 'type':

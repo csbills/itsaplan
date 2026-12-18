@@ -120,13 +120,17 @@ or on the request body is checked in the handler or the service.
   never owns one.
 - **Account deletion** (`deleteAccount`): god and the instance's SCIM provider delete an account.
   There is no self-delete, and the instance owner cannot be deleted. A workspace the account owned
-  is deleted while it holds no project and no AI agent, with all its teams. Any other passes to the
-  instance owner. No core route changes a workspace's owner otherwise. In every workspace, the
-  teams and projects the account owned alone pass to the workspace's owner (`releaseWorkspaces` in
-  `modules/teams/service.ts`).
+  is deleted with all its teams while it holds no project, AI agent, initiative or Docs page. Any
+  other passes to the instance owner. No core route changes a workspace's owner otherwise. In every
+  workspace, the teams and projects the account owned alone pass to the workspace's owner
+  (`releaseWorkspaces` in `modules/teams/service.ts`).
 - **Workspace deletion** (`DELETE /workspaces/:workspaceId`, `workspaceDeletion` in
-  `modules/workspaces/service.ts`): the owner deletes a workspace that holds no project and no AI
-  agent. Any other answers 409.
+  `modules/workspaces/service.ts`): the owner deletes a workspace that has no initiative and whose
+  teams hold no project and no AI agent. Any other answers 409. Its Docs pages are deleted with it,
+  private ones included.
+- **Team deletion** (`DELETE /teams/:teamId`): a team owner deletes a team that holds no project
+  and no AI agent. The workspace's owner deletes it with its Docs pages, private ones included. For
+  any other team owner, a team with a Docs page answers 409.
 - **Locked workspaces** (`shared/workspace-locks.ts`): a person owns as many workspaces as
   `getOwnedWorkspaceLimit` gives, one unless a build raises it. Past it, the oldest stay open and
   the rest are locked: their teams, projects and settings answer 403 `WORKSPACE_LOCKED` to whoever
@@ -151,8 +155,9 @@ or on the request body is checked in the handler or the service.
 
 - **A member of the team** is added directly (`POST /projects/:projectKey/members`, with
   `members_manage` `create`). Someone outside the team gets 400.
-- **Anyone else** joins through an invite, which puts them in the team as well. Creating a project,
-  attaching an agent, SCIM and the hand-over of sole ownership write rows without an invite.
+- **Anyone else** joins through an invite, an accepted request to join or auto-join, which put
+  them in the team as well. Creating a project, attaching an agent, SCIM and the hand-over of sole
+  ownership write rows without any of them.
 - **Who invites:** a project invite takes `memberAdmin: ["members_invite", "create"]`, a team
   invite (`POST /teams/:teamId/invites`) takes `teamManager`.
 - An invite belongs to its address: accepting takes a session with that email, otherwise 403.
@@ -171,6 +176,66 @@ or on the request body is checked in the handler or the service.
   so an invite can go to an address that cannot register on a closed instance.
   `GET /teams/:teamId/invites/candidates` leaves out whom the policy refuses, and answers 403 while
   `inviteSearch` is off (the default).
+
+## Requests to join a workspace
+
+A person outside a workspace asks to join it. The workspace's responders accept or decline the
+request in the inbox.
+
+### Who may ask
+
+- An account asks only while personal workspaces are off. Otherwise the api answers 403.
+- Where `requireEmailVerification` is on, the address must be confirmed first. Otherwise the api
+  answers 403.
+- An agent's bot user never asks. The api answers 403.
+- The account asks a workspace that is not locked and has an owner. The account is in none of the
+  workspace's teams and holds no role in it. Any other workspace answers 409.
+- A workspace that the confirmed address holds an invite to answers 409 too: the invite is the way
+  in.
+- When the person asks again, a pending or declined request stays as it is. An accepted request
+  becomes pending again, because the person has left since.
+
+### Who answers
+
+The workspace setting `joinRequestResponders` names the responders. Only the workspace's owner
+changes it.
+
+| `joinRequestResponders` | Responders                                                     |
+| ----------------------- | -------------------------------------------------------------- |
+| `owner` (the default)   | the owner                                                      |
+| `managers`              | the owner and every admin                                      |
+| `chosen`                | the admins the owner marks, or the owner while none is marked  |
+
+- Nobody answers their own request. That includes an admin who asked before being appointed.
+- Responders get the request in the inbox and by email. The email goes out through the instance's
+  provider, in each responder's language. Past 10 requests to a workspace in an hour, the next
+  ones come to the inbox alone.
+- When the responders change, the new ones get every pending request in the inbox, without an
+  email. They change with the setting, an admin added or removed, a transfer of the workspace and
+  a deleted account.
+- In a locked workspace, the api answers 403 to the responders.
+
+### Answers
+
+- Accepting names an open project of the workspace and a role of its team. Without a role, the
+  person gets the team's default role.
+- The person joins the team as a `member` and the project on that role. An email tells them.
+- A responder accepts with the owner's rights, so an admin needs no grant of their own. The seat
+  limit applies.
+- A responder declines a pending request and reopens a declined one. A second answer gets 409.
+
+## Auto-join
+
+God names a target in the auth setting `autoJoin`: a team, a rank in it (`member` or `manager`),
+and optionally an open project of the team with a role. Saving a target that does not exist
+answers 400.
+
+- A new account joins the target once, when the account is set up (see
+  [Account set-up](auth.md#account-set-up)).
+- The account does not join while personal workspaces are on, while its address holds an invite,
+  or when it is in a team already.
+- A target deleted or archived since, a locked workspace or no free seat leaves the account
+  outside. The person then asks to join. Set-up does not run again.
 
 ## Member lists
 

@@ -32,7 +32,9 @@ const filterQueryFields = {
   priority: t.Optional(
     t.String({ description: 'Comma-separated: urgent, high, medium, low, none.' }),
   ),
-  label: t.Optional(t.String({ description: 'Comma-separated label ids: any of them.' })),
+  label: t.Optional(
+    t.String({ description: 'Comma-separated label ids: any of them; "none" for no label.' }),
+  ),
   health: t.Optional(
     t.String({ description: 'Comma-separated: on_track, at_risk, off_track, none.' }),
   ),
@@ -81,6 +83,8 @@ const groupQueryFields = {
         t.Literal('priority'),
         t.Literal('owner'),
         t.Literal('team'),
+        t.Literal('label'),
+        t.Literal('health'),
         t.Literal('none'),
       ],
       { description: 'What the initiatives are grouped by. Default status.' },
@@ -179,7 +183,12 @@ export const initiativeFeedQuery = t.Object({
   cursor: t.Optional(t.String({ description: 'nextCursor from the previous page.' })),
 });
 
-const InitiativeTeamResponse = t.Object({ id: t.Number(), name: t.String(), ref: t.String() });
+const InitiativeTeamResponse = t.Object({
+  id: t.Number(),
+  name: t.String(),
+  ref: t.String(),
+  image: t.Nullable(t.String()),
+});
 
 const InitiativeProjectResponse = t.Object({
   id: t.Number(),
@@ -234,9 +243,9 @@ export const InitiativeGroupListResponse = t.Array(
   t.Object({
     key: t.String({
       description:
-        'The status, priority, owner user id or team id the group holds; "none" for ' +
-        'an initiative without one, a global one when grouped by team; "all" without ' +
-        'grouping.',
+        'The status, priority, health, owner user id or team id the group holds, or the ' +
+        'comma-separated ids of its labels, which share one name; "none" for an initiative ' +
+        'without one, a global one when grouped by team; "all" without grouping.',
     }),
     items: t.Array(InitiativeResponse),
     total: t.Number({ description: 'Every initiative of the group the filter matches.' }),
@@ -331,16 +340,24 @@ export const updateInitiativeBody = t.Partial(createWorkspaceInitiativeBody);
 
 const Assignee = t.Nullable(t.String({ description: 'The assignee, null for no assignee.' }));
 
+const ReportSummary = t.Object(
+  { scope: Count, completed: Count },
+  {
+    description:
+      'The issues linked to the initiative now, not canceled and not archived unfinished, ' +
+      'and how many of them are completed.',
+  },
+);
+
+export const InitiativeProgressResponse = t.Object({
+  initiative: InitiativeResponse,
+  summary: ReportSummary,
+  burnup: BurnupDto,
+});
+
 export const InitiativeReportResponse = t.Object({
   initiativeId: t.Number(),
-  summary: t.Object(
-    { scope: Count, completed: Count },
-    {
-      description:
-        'The issues linked to the initiative now, not canceled and not archived unfinished, ' +
-        'and how many of them are completed.',
-    },
-  ),
+  summary: ReportSummary,
   burnup: BurnupDto,
   people: t.Array(t.Object({ userId: Assignee, total: Count, completed: Count })),
   labels: t.Array(t.Object({ labelId: t.Number(), total: Count, completed: Count })),

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useHomeAsideTabs } from '@/cloud';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useInboxUnread } from '@/hooks/useInboxUnread';
 import type { HomeAsideTabProps } from '@/utils/homeAsideTabs';
 import { homeInboxPath } from '@/utils/paths';
@@ -10,12 +11,13 @@ import HomeAsideLink from './HomeAsideLink';
 import HomeTabCount from './HomeTabCount';
 import HomeInbox from './HomeInbox';
 
-// The column beside the home page's lists: the inbox with the unread count of the workspace's
-// projects, and the tabs an edition adds. The tab opened last is kept per user in this browser.
+// The column beside the home page's lists: the inbox with the workspace's unread count, and the
+// tabs an edition adds. The tab opened last is kept per user in this browser.
 export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { userId: string }) {
   const t = useTranslations('home.inbox');
   const ws = useWorkspaceSlug();
-  const unread = useInboxUnread(props.projectIds).data;
+  const workspaceId = useCurrentWorkspace()?.id;
+  const unread = useInboxUnread(workspaceId ? { workspaceId } : null).data;
   const tabs = useHomeAsideTabs(
     [
       {
@@ -67,7 +69,10 @@ export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { us
     <Tabs asChild value={active.id} onValueChange={pick} className="min-w-0 gap-2">
       <aside>
         <div className="flex items-end justify-between gap-2 border-b">
-          <TabsList variant="line" className="w-auto border-b-0 ps-3">
+          <TabsList
+            variant="line"
+            className="min-w-0 scrollbar-none! overflow-x-auto overflow-y-hidden border-b-0 ps-3"
+          >
             {tabs.map((tab) => (
               <TabsTrigger key={tab.id} value={tab.id}>
                 {tab.label}

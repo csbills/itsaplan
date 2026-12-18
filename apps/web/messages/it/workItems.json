@@ -129,6 +129,7 @@
     "noType": "Nessun tipo",
     "noInitiative": "Nessuna iniziativa",
     "noCycle": "Nessun ciclo",
+    "noSource": "Nessuna origine",
     "noMember": "Nessun valore"
   },
   "boardDrop": {
@@ -145,8 +146,8 @@
     "emptyTitle": "Ancora nessuna board",
     "emptyDescription": "Una board mostra gli elementi di lavoro di più team e progetti in un unico posto.",
     "options": "Opzioni della board",
-    "pin": "Fissa nella barra laterale",
-    "unpin": "Togli dalla barra laterale",
+    "addFavorite": "Aggiungi ai preferiti",
+    "removeFavorite": "Rimuovi dai preferiti",
     "edit": "Modifica filtri e visualizzazione",
     "settings": "Impostazioni della board",
     "delete": "Elimina board",
@@ -155,12 +156,7 @@
     "deleted": "Board eliminata",
     "saved": "Board salvata",
     "created": "Board creata",
-    "name": "Nome",
     "namePlaceholder": "Rilascio mobile",
-    "workspace": "Workspace",
-    "onlyMe": "Solo io",
-    "sources": "Team e progetti",
-    "wholeTeam": "tutti i progetti, anche quelli nuovi",
     "create": "Crea board"
   }
 }

@@ -7,8 +7,8 @@ import PageSkeleton from '@/components/common/skeleton/PageSkeleton';
 import InboxDetail from './InboxDetail';
 
 // The right side of the inbox. The selected notification opens in the Shell's project,
-// so in the inbox of all projects it waits for the Shell to load the project it was
-// focused on.
+// so in the inbox of the workspace it waits for the Shell to load the project it was
+// focused on. A page of a team's own Docs or of the workspace's needs no project.
 export default function InboxDetailPane({
   notification,
   isMobile,
@@ -28,15 +28,14 @@ export default function InboxDetailPane({
       </div>
     );
   }
-  if (project?.project.id !== notification.projectId) return <PageSkeleton />;
+  const own = notification.projectId === null;
+  if (!own && project?.project.id !== notification.projectId) return <PageSkeleton />;
   return (
     <InboxDetail
       // A document is keyed by the notification: whether its comments open is read when
       // it mounts.
-      key={
-        notification.documentId != null ? `notification-${notification.id}` : notification.issueId
-      }
-      project={project}
+      key={notification.issueId ?? `notification-${notification.id}`}
+      project={own ? null : project}
       notification={notification}
       isMobile={isMobile}
       onBack={onClose}

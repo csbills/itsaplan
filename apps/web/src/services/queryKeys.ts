@@ -1,5 +1,7 @@
+import type { AnalyticsSource } from '@/lib/api/endpoints/analytics';
 import type { FeedFilter, FeedOrder } from '@/lib/api/endpoints/activity';
 import type { MentionSource } from '@/lib/api/endpoints/mentions';
+import type { InboxScope } from '@/lib/api/endpoints/notifications';
 import type { WorkItemsSelect } from '@/lib/api/endpoints/projects';
 
 const scimKey = (workspaceId: number | null) =>
@@ -10,6 +12,9 @@ const scimKey = (workspaceId: number | null) =>
 // invalidate another service's queries by the same key.
 export const qk = {
   receivedInvites: ['receivedInvites'] as const,
+  joinableWorkspaces: ['joinableWorkspaces'] as const,
+  joinableWorkspacesSearch: (search: string) => ['joinableWorkspaces', search] as const,
+  joinRequest: (id: number) => ['joinRequest', id] as const,
   receivedInvitesPage: (userId: string, email: string, params: unknown) =>
     ['receivedInvites', userId, email, params] as const,
   externalRunTrace: (runId: number) => ['externalRunTrace', runId] as const,
@@ -20,12 +25,11 @@ export const qk = {
     ['issueAgentRuns', issueId, 'trace', runId, traceId ?? null] as const,
   internalRunTrace: (runId: number) => ['internalRunTrace', runId] as const,
   projects: ['projects'] as const,
-  // Under projects, so what refreshes the project list refreshes every search with it.
-  projectSearch: (filters: unknown) => ['projects', 'search', filters] as const,
   teams: ['teams'] as const,
   // One team: its counters and what the caller may do with what it holds.
   team: (teamId: number) => ['team', teamId] as const,
   workspaces: ['workspaces'] as const,
+  slug: (slug: string) => ['slug', slug] as const,
   // One workspace a caller manages. Its managers, candidates and settings sit under it, so
   // invalidating the workspace refreshes all of them.
   workspace: (workspaceId: number) => ['workspace', workspaceId] as const,
@@ -89,9 +93,12 @@ export const qk = {
   projectsWorkItems: (select: WorkItemsSelect) => ['projectsWorkItems', select] as const,
   // The boards the caller sees, of every workspace.
   boards: ['boards'] as const,
-  // The signed-in user's favorite issues across projects. Not under a project's board
-  // prefix: the sidebar refreshes it from the boards of the projects it lists.
-  favoriteIssues: ['favoriteIssues'] as const,
+  // The Home dashboards the caller sees, of every workspace.
+  homeDashboards: ['homeDashboards'] as const,
+  // The signed-in user's favorites in a workspace, the list behind the rail's star. The stars of
+  // issues read it too.
+  favorites: (workspaceId: number) => ['favorites', workspaceId] as const,
+  anyFavorites: ['favorites'] as const,
   // A project's archived issues.
   archivedIssues: (projectKey: string) => ['archivedIssues', projectKey] as const,
   // Command-palette issue search: a project, the search term, and whether the other
@@ -116,14 +123,17 @@ export const qk = {
   gitRepositoryMapping: (projectKey: string, repositoryId: number) =>
     ['gitConnections', projectKey, 'mapping', repositoryId] as const,
   views: (projectKey: string) => ['views', projectKey] as const,
+  anyViews: ['views'] as const,
   // Every action of the project; the quick actions sit under it, so both refresh together.
   actions: (projectKey: string) => ['actions', projectKey] as const,
   quickActions: (projectKey: string) => ['actions', projectKey, 'quick'] as const,
   webhooks: (projectKey: string) => ['webhooks', projectKey] as const,
   webhookEventTypes: (projectKey: string) => ['webhookEventTypes', projectKey] as const,
   webhookDeliveries: (webhookId: number) => ['webhookDeliveries', webhookId] as const,
+  webhookSecret: (webhookId: number) => ['webhookSecret', webhookId] as const,
   // The project's import jobs (the Import/Export settings section).
   importJobs: (projectKey: string) => ['importJobs', projectKey] as const,
+  importJobLog: (id: number) => ['importJobLog', id] as const,
   // The mapping review preview for one candidate Plane project, before a job exists.
   planePreview: (projectKey: string, planeProjectId: string) =>
     ['planePreview', projectKey, planeProjectId] as const,
@@ -137,41 +147,48 @@ export const qk = {
   // widgets. `kind` names the metric (stats/pulse/throughput/breakdown/...) and
   // `params` scopes it to the widget's query (window, filters).
   dashboards: (projectKey: string) => ['dashboards', projectKey] as const,
-  documents: (projectKey: string, q = '', archived = false) =>
-    ['documents', projectKey, 'list', archived ? 'archived' : 'active', q] as const,
-  documentListsForProject: (projectKey: string) => ['documents', projectKey, 'list'] as const,
+  // A space's Docs: a project's ref, `team:<id>` or `workspace:<id>` (DocumentSpaceKey).
+  documents: (spaceKey: string, q = '', archived = false) =>
+    ['documents', spaceKey, 'list', archived ? 'archived' : 'active', q] as const,
+  documentLists: (spaceKey: string) => ['documents', spaceKey, 'list'] as const,
+  anyDocuments: ['documents'] as const,
   documentLocation: (documentId: number) => ['documentLocation', documentId] as const,
   // Under the lists, so the Docs live refresh and every page write refresh it too.
-  documentsForYou: (projectKey: string) => ['documents', projectKey, 'list', 'forYou'] as const,
-  // Under the lists too. One projectsDocuments call fills it and forYou for each of its projects.
-  documentsHome: (projectKey: string, opened: number[]) =>
-    ['documents', projectKey, 'list', 'home', opened.join(',')] as const,
-  projectsDocuments: (projectIds: number[]) => ['projectsDocuments', projectIds.join(',')] as const,
-  // A search across projects is under no project's lists, so a page write refreshes every one
+  documentsForYou: (spaceKey: string) => ['documents', spaceKey, 'list', 'forYou'] as const,
+  // Under the lists too. One workspaceDocuments call fills it and forYou for each of its spaces.
+  documentsHome: (spaceKey: string, opened: number[]) =>
+    ['documents', spaceKey, 'list', 'home', opened.join(',')] as const,
+  workspaceDocumentsAll: () => ['workspaceDocuments'] as const,
+  workspaceDocuments: (workspaceId: number, projectIds: number[]) =>
+    ['workspaceDocuments', workspaceId, projectIds.join(',')] as const,
+  // A search across spaces is under no space's lists, so a page write refreshes every one
   // through this prefix.
-  projectsDocumentsSearches: () => ['projectsDocumentsSearch'] as const,
-  projectsDocumentsSearch: (projectIds: number[], q: string) =>
-    ['projectsDocumentsSearch', projectIds.join(','), q] as const,
-  documentAccessCandidates: (projectKey: string) =>
-    ['documents', projectKey, 'accessCandidates'] as const,
+  workspaceDocumentsSearches: () => ['workspaceDocumentsSearch'] as const,
+  workspaceDocumentsSearch: (workspaceId: number, projectIds: number[], q: string) =>
+    ['workspaceDocumentsSearch', workspaceId, projectIds.join(','), q] as const,
+  documentSpaceSettings: (spaceKey: string) => ['documents', spaceKey, 'settings'] as const,
+  documentAccessCandidates: (spaceKey: string) =>
+    ['documents', spaceKey, 'accessCandidates'] as const,
   projectShares: (projectKey: string) => ['project-shares', projectKey] as const,
-  document: (projectKey: string, documentId: number) =>
-    ['documents', projectKey, 'document', documentId] as const,
-  documentRevisions: (projectKey: string, documentId: number) =>
-    ['documents', projectKey, 'document', documentId, 'revisions'] as const,
-  documentComments: (projectKey: string, documentId: number) =>
-    ['documents', projectKey, 'document', documentId, 'comments'] as const,
-  documentAssets: (projectKey: string, documentId: number) =>
-    ['documents', projectKey, 'document', documentId, 'assets'] as const,
-  documentIssueLinks: (projectKey: string, documentId: number) =>
-    ['documents', projectKey, 'document', documentId, 'issues'] as const,
+  document: (spaceKey: string, documentId: number) =>
+    ['documents', spaceKey, 'document', documentId] as const,
+  documentRevisions: (spaceKey: string, documentId: number) =>
+    ['documents', spaceKey, 'document', documentId, 'revisions'] as const,
+  documentComments: (spaceKey: string, documentId: number) =>
+    ['documents', spaceKey, 'document', documentId, 'comments'] as const,
+  documentAssets: (spaceKey: string, documentId: number) =>
+    ['documents', spaceKey, 'document', documentId, 'assets'] as const,
+  linkableDocuments: (projectKey: string, q: string) =>
+    ['linkableDocuments', projectKey, q] as const,
+  documentIssueLinks: (spaceKey: string, documentId: number) =>
+    ['documents', spaceKey, 'document', documentId, 'issues'] as const,
   // Who the "@" menu offers where a mention is written. A document's sits under the
   // document, so what refreshes the document refreshes it too.
   mentionCandidates: (source: MentionSource) =>
     source.on === 'document'
       ? ([
           'documents',
-          source.projectKey,
+          source.spaceKey,
           'document',
           source.documentId,
           'mentions',
@@ -208,8 +225,14 @@ export const qk = {
   usedModelPrices: (workspaceId: number) => ['modelPrices', workspaceId, 'used'] as const,
   modelPriceCatalog: (workspaceId: number, params: unknown) =>
     ['modelPrices', workspaceId, 'catalog', params] as const,
-  analytics: (projectKey: string, kind: string, params?: unknown) =>
-    ['analytics', projectKey, kind, params ?? {}] as const,
+  // The metrics of one project, or of several together under their ids.
+  analytics: (source: AnalyticsSource, kind: string, params?: unknown) =>
+    [
+      'analytics',
+      'projectKey' in source ? source.projectKey : source.projectIds.join(','),
+      kind,
+      params ?? {},
+    ] as const,
   analyticsForProject: (projectKey: string) => ['analytics', projectKey] as const,
   // Project membership and invite links (the Members section).
   members: (projectKey: string) => ['members', projectKey] as const,
@@ -274,6 +297,12 @@ export const qk = {
     ['workspaceAgentSchedules', workspaceId, 'agents', projectIds] as const,
   workspaceAgentScheduleProjects: (workspaceId: number, projectIds: number[] | null) =>
     ['workspaceAgentSchedules', workspaceId, 'projects', projectIds] as const,
+  // The agents of a workspace's teams under Home: a page and their model providers.
+  workspaceAiAgents: ['workspaceAiAgents'] as const,
+  workspaceAiAgentPage: (workspaceId: number, read: unknown) =>
+    ['workspaceAiAgents', workspaceId, 'page', read] as const,
+  workspaceAgentProviders: (workspaceId: number, pick: unknown) =>
+    ['workspaceAiAgents', workspaceId, 'providers', pick] as const,
   // The agents the caller may chat with from the home page, and what they may do with agents
   // there.
   homeChatAgents: ['aiAgents', 'home'] as const,
@@ -355,6 +384,8 @@ export const qk = {
   // initiative's activity feed.
   initiatives: (scopeKey: string, params: unknown) =>
     ['initiatives', 'list', scopeKey, params] as const,
+  initiativeGroups: (scopeKey: string, grouping: string, params: unknown) =>
+    ['initiatives', 'list', scopeKey, 'groups', grouping, params] as const,
   initiativeLists: ['initiatives', 'list'] as const,
   // A project's open initiatives, as filter and chart options, narrowed by the typed search.
   initiativeOptions: (projectKey: string, params: Record<string, unknown>) =>
@@ -365,8 +396,6 @@ export const qk = {
   // The labels an initiative, or a new one of a team, may take.
   initiativeLabelOptions: (workspaceId: number, params: Record<string, unknown>) =>
     ['initiatives', 'workspace', workspaceId, 'labels', params] as const,
-  // The caller's favorite initiatives in a project, listed under Initiatives in the sidebar.
-  favoriteInitiatives: (projectKey: string) => ['initiatives', projectKey, 'favorites'] as const,
   // The viewer's initiatives that Home's Initiatives tab lists, by the last day it covers.
   awaitingInitiatives: (workspaceId: number, dueTo: string) =>
     ['initiatives', 'workspace', workspaceId, 'awaiting', dueTo] as const,
@@ -381,6 +410,7 @@ export const qk = {
   initiative: (id: number) => ['initiative', id] as const,
   // Under the initiative's own key, so what refreshes the initiative refreshes it too.
   initiativeReport: (id: number) => ['initiative', id, 'report'] as const,
+  initiativeProgress: (id: number) => ['initiative', id, 'progress'] as const,
   initiativeFeed: (id: number) => ['initiativeFeed', id] as const,
   // Prefix keys: issue mutations invalidate every initiative query without
   // knowing the id (see invalidateInitiatives in issues.service).
@@ -406,6 +436,10 @@ export const qk = {
     ['cycles', 'home', workspaceId, ids?.join(',') ?? 'all', 'completed'] as const,
   homeCycleVelocity: (workspaceId: number, ids: number[] | null) =>
     ['cycles', 'home', workspaceId, ids?.join(',') ?? 'all', 'velocity'] as const,
+  // The running cycles a dashboard shows, and their load, of a project (its key) or of Home
+  // (`workspace:<id>:<ids>`).
+  activeCycles: (place: string) => ['cycles', 'active', place] as const,
+  activeLoad: (place: string) => ['cycles', 'active', place, 'load'] as const,
   // A list in groups, of a project (its key) or of Home (`workspace:<id>:<ids>`).
   cycleGroups: (place: string, params: object) => ['cycles', 'groups', place, params] as const,
   cyclePermissions: (workspaceId: number) => ['cycles', 'permissions', workspaceId] as const,
@@ -421,20 +455,19 @@ export const qk = {
   // The time entries of one issue. Their sum comes with the issue, so a write
   // refreshes that read too.
   worklogs: (id: number) => ['worklogs', id] as const,
-  // The inbox notifications of some projects, or of every project for null (the list,
-  // scoped by the active filters), and their unread count (a badge + live-refresh target).
-  notifications: (projectIds: number[] | null, filters?: unknown) =>
-    ['notifications', projectIds, filters ?? {}] as const,
-  notificationsUnread: (projectIds: number[] | null) =>
-    ['notificationsUnread', projectIds] as const,
-  // The unread count across every project (the app icon badge).
+  // The notifications of an inbox (the list, scoped by the active filters), and their unread
+  // count (a badge + live-refresh target).
+  notifications: (scope: InboxScope | null, filters?: unknown) =>
+    ['notifications', scope, filters ?? {}] as const,
+  notificationsUnread: (scope: InboxScope | null) => ['notificationsUnread', scope] as const,
+  // The unread count across every workspace (the app icon badge).
   notificationsUnreadTotal: ['notificationsUnreadTotal'] as const,
   // The home page's lists over the projects of its scope: null stands for every project.
   homeIssues: (list: string, projectIds: number[] | null) =>
     ['homeIssues', list, projectIds] as const,
   homeCounts: (projectIds: number[] | null, dueTo: string, cycleEndTo: string) =>
     ['homeCounts', projectIds, dueTo, cycleEndTo] as const,
-  // The newest notifications across every project, read or not (desktop notifications).
+  // The newest notifications across every workspace, read or not (desktop notifications).
   notificationsLatest: ['notificationsLatest'] as const,
   // The signed-in user's WebAuthn passkeys (account security page).
   passkeys: ['passkeys'] as const,
@@ -468,6 +501,7 @@ export const qk = {
   // Instance administration (god mode): the sign-in policy, the mail provider, the
   // sign-in providers (Google and OIDC) and the Telegram bot. Not scoped to a project.
   instanceAuthSettings: ['instanceAuthSettings'] as const,
+  joinTargets: ['joinTargets'] as const,
   instanceEmailSettings: ['instanceEmailSettings'] as const,
   instanceGoogleSettings: ['instanceGoogleSettings'] as const,
   instanceOidcSettings: ['instanceOidcSettings'] as const,

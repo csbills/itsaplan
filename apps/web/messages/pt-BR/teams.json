@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Recolher seções",
     "expand": "Expandir seções",
+    "groups": {
+      "team": "Time",
+      "connections": "Conexões"
+    },
     "info": {
       "title": "Informações",
       "description": "O time e seu lugar nele."
@@ -64,25 +68,33 @@
     }
   },
   "info": {
-    "team": "Time",
-    "teamHint": "O nome sob o qual os projetos do time são agrupados.",
     "slug": "URL",
-    "slugHint": "Obrigatória para salvar as alterações. Letras minúsculas, números e hifens.",
+    "slugHint": "Os links do time começam com ele. Letras minúsculas, números e hífens.",
     "slugInvalid": "Use de 2 a 40 letras minúsculas, números ou hifens, começando com uma letra.",
+    "slugRedirects": "Outro time ou workspace usava esta URL. Os links antigos dele vão parar de funcionar.",
     "role": "Sua função",
     "created": "Criado",
     "leads": "Donos e gerentes",
     "leadsHint": "Pessoas que podem gerenciar este time e seus projetos.",
     "saved": "Equipe salva",
-    "leaveHint": "Você mantém os projetos de que é membro. Para entrar de novo, um dono precisa readicioná-lo.",
+    "leaveHint": "Você também sai de todos os projetos do time. Para voltar, um dono precisa convidá-lo.",
     "delete": {
       "action": "Excluir equipe",
-      "hint": "Seus membros, funções, modelos de projeto, convites, habilidades, ferramentas e integrações são excluídos com ela. As pessoas mantêm suas contas e suas outras equipes.",
+      "hint": "O time é excluído com suas configurações. Os membros mantêm suas contas e seus outros times.",
       "blocked": "Exclua primeiro os projetos e os agentes de IA da equipe.",
+      "blockedPages": "Mova ou exclua primeiro as páginas de Documentos da equipe, ou peça ao proprietário do workspace.",
+      "pagesDeleted": "Suas páginas de Documentos também são excluídas: {count}.",
+      "pagesPrivate": "Privadas, que só os autores veem: {count}.",
       "title": "Excluir {name}?",
-      "description": "<strong>{name}</strong> é excluída com seus membros, funções, modelos de projeto, convites, habilidades, ferramentas e integrações. As pessoas mantêm suas contas e suas outras equipes. Isso não pode ser desfeito.",
+      "description": "<strong>{name}</strong> é excluído com suas configurações. Os membros mantêm suas contas e seus outros times. Isso não pode ser desfeito.",
       "deleted": "Equipe excluída"
     }
+  },
+  "slugChange": {
+    "redirect": "Links com <code>{from}</code> vão abrir <code>{to}</code>.",
+    "lost": "Links com <code>{previous}</code> vão parar de funcionar.",
+    "once": "Só a última URL antiga é mantida. Depois da próxima alteração, links com <code>{from}</code> vão parar de funcionar.",
+    "confirm": "Alterar URL"
   },
   "columns": {
     "project": "Projeto",
@@ -127,8 +139,11 @@
     "renewing": "Renovando…"
   },
   "manage": {
-    "label": "Gerenciar times",
+    "label": "Gerenciar workspace",
     "teams": "Times",
+    "yourTeams": "Seus times",
+    "otherTeams": "Outros times",
+    "noOtherTeams": "Nenhum outro time",
     "empty": "Você ainda não pertence a nenhum time.",
     "newTeam": "Novo time",
     "leaveAction": "Sair do time",
@@ -767,7 +782,15 @@
     "triggerFieldCount": "{count, plural, one {# campo} other {# campos}}",
     "projectsCount": "Trabalha em {count, plural, one {# projeto} other {# projetos}}",
     "showAllProjects": "Ver todos os {count} projetos",
-    "changeProjects": "Alterar projetos"
+    "changeProjects": "Alterar projetos",
+    "home": {
+      "subtitle": "Agentes de IA disponíveis para você em {workspace}.",
+      "team": "Equipe",
+      "loadFailed": "Não foi possível carregar os agentes",
+      "loadFailedHint": "Verifique sua conexão e tente novamente.",
+      "noMatch": "Nenhum agente encontrado",
+      "noMatchHint": "Tente outra busca ou altere os filtros."
+    }
   },
   "members": {
     "roleSaved": "{name} agora é {role}",
@@ -799,17 +822,14 @@
     "general": "Geral",
     "roles": {
       "owner": "Proprietário",
-      "admin": "Administrador"
+      "admin": "Gestor"
     },
     "titles": {
       "owner": "Proprietário do workspace",
-      "admin": "Administrador do workspace"
+      "admin": "Gestor do workspace"
     },
     "info": {
-      "title": "Workspace",
       "description": "O workspace ao qual suas equipes pertencem.",
-      "workspace": "Workspace",
-      "workspaceHint": "O nome que todos veem.",
       "slugHint": "Os links do workspace começam com ele. Letras minúsculas, números e hífens.",
       "slugOwnerOnly": "Só o proprietário muda a URL.",
       "role": "Sua função",
@@ -822,8 +842,20 @@
       "description": "Quem cria um time é o dono dele.",
       "ownerOnly": "Só o dono decide quem cria times.",
       "owner": "Só o dono",
-      "managers": "O dono e os admins",
+      "managers": "O proprietário e os gestores",
       "members": "Todos dos times dele"
+    },
+    "joinRequests": {
+      "title": "Pedidos de entrada",
+      "description": "Pessoas de fora do workspace pedem para entrar pela tela inicial.",
+      "who": "Quem responde",
+      "whoHint": "Recebem cada pedido na caixa de entrada e podem adicionar a pessoa a qualquer projeto.",
+      "ownerOnly": "Só o proprietário escolhe quem responde aos pedidos.",
+      "owner": "Só o proprietário",
+      "managers": "O proprietário e os gestores",
+      "chosen": "Gestores escolhidos",
+      "noneChosen": "Ninguém foi escolhido, então o proprietário responde.",
+      "saved": "Configurações de pedidos salvas"
     },
     "runLimit": {
       "title": "Execuções de agentes simultâneas",
@@ -847,20 +879,20 @@
     },
     "managers": {
       "title": "Gestores",
-      "description": "O proprietário e os administradores gerenciam o workspace.",
-      "ownerOnly": "O proprietário e os administradores gerenciam o workspace. Só o proprietário adiciona ou remove administradores.",
+      "description": "O proprietário e os gestores gerenciam o workspace.",
+      "ownerOnly": "O proprietário e os gestores gerenciam o workspace. Só o proprietário adiciona ou remove gestores.",
       "person": "Pessoa",
       "role": "Função",
-      "addAction": "Adicionar administrador",
-      "addTitle": "Adicionar administrador",
+      "addAction": "Adicionar gestor",
+      "addTitle": "Adicionar gestor",
       "addDescription": "Escolha alguém das equipes do workspace.",
       "search": "Buscar por nome ou e-mail",
       "noCandidates": "Ninguém para adicionar",
-      "added": "{name} agora é administrador",
-      "removeAction": "Remover administrador",
-      "removeTitle": "Remover {name} como administrador?",
+      "added": "{name} agora é gestor",
+      "removeAction": "Remover gestor",
+      "removeTitle": "Remover {name} como gestor?",
       "removeDescription": "A pessoa continua nas equipes, mas não pode gerenciar o workspace.",
-      "removed": "{name} não é mais administrador"
+      "removed": "{name} não é mais gestor"
     },
     "scim": {
       "title": "SCIM",
@@ -912,7 +944,9 @@
     "delete": {
       "action": "Excluir workspace",
       "hint": "Os times dele são excluídos junto. As pessoas mantêm suas contas e seus outros times.",
-      "blocked": "Exclua primeiro os projetos e os agentes de IA dos times dele.",
+      "blocked": "Exclua primeiro os projetos e os agentes de IA dos times dele e as iniciativas dele.",
+      "pagesDeleted": "Suas páginas de Documentos também são excluídas: {count}.",
+      "pagesPrivate": "Privadas, que só os autores veem: {count}.",
       "title": "Excluir {name}?",
       "description": "<strong>{name}</strong> e os times dele são excluídos. As pessoas mantêm suas contas e seus outros times. Isso não pode ser desfeito.",
       "deleted": "Workspace excluído"
@@ -922,6 +956,11 @@
       "description": "Quanto os agentes de todas as equipes gastaram com modelos."
     },
     "settingsGroup": "Configurações",
+    "settingsGroups": {
+      "workspace": "Workspace",
+      "integrations": "Integrações",
+      "access": "Acesso"
+    },
     "modelPrices": {
       "title": "Preços dos modelos",
       "description": "O Consumo de IA calcula o custo de cada chamada de modelo com estes preços, por 1M de tokens. Uma mudança também recalcula as chamadas passadas.",
@@ -1004,7 +1043,7 @@
     "teamCycles": "Ciclos do time",
     "teamCyclesOn": "Todos os projetos do time planejam nos mesmos ciclos, criados em Início › Ciclos.",
     "teamCyclesOff": "Cada projeto tem seus próprios ciclos.",
-    "managerOnly": "Donos e gerentes do time e administradores do workspace alteram isso.",
+    "managerOnly": "Donos e gerentes do time e gestores do workspace alteram isso.",
     "on": "Ativado",
     "off": "Desativado",
     "pastKept": "Ciclos concluídos continuam como estão.",

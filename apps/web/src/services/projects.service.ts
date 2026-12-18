@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { removeMember } from '@/lib/api/endpoints/members';
 import {
   createTeamProject,
@@ -11,35 +11,20 @@ import {
 import {
   type Project,
   type ProjectPreferencePatch,
-  type ProjectSearchFilters,
+  type ProjectScaffold,
   type WorkItemsSelect,
   listProjects,
-  searchProjects,
   getProject,
   getBoardIssues,
   getProjectsWorkItems,
   updateProject,
   updateProjectPreferences,
 } from '@/lib/api/endpoints/projects';
-import { nextPageParam } from '@/lib/api/core/paging';
 import { qk } from '@/services/queryKeys';
 import { cycleOptionsQuery } from '@/services/cycles.service';
 
 export function useProjectsQuery(enabled = true) {
   return useQuery({ queryKey: qk.projects, queryFn: () => listProjects(), enabled });
-}
-
-const PROJECT_SEARCH_PAGE = 30;
-
-export function useProjectSearchQuery(filters: ProjectSearchFilters, enabled = true) {
-  return useInfiniteQuery({
-    queryKey: qk.projectSearch(filters),
-    queryFn: ({ pageParam }) =>
-      searchProjects(filters, { page: pageParam, pageSize: PROJECT_SEARCH_PAGE }),
-    initialPageParam: 1,
-    getNextPageParam: nextPageParam,
-    enabled,
-  });
 }
 
 export function useUpdateProjectPreferences() {
@@ -175,6 +160,15 @@ export function useUpdateProject() {
         prev?.map((p) =>
           p.ref === projectKey ? { ...p, name: updated.name, description: updated.description } : p,
         ),
+      );
+      // The settings fields read the detail: it holds the new value before they drop their draft.
+      qc.setQueryData<ProjectScaffold>(qk.project(projectKey), (prev) =>
+        prev
+          ? {
+              ...prev,
+              project: { ...prev.project, name: updated.name, description: updated.description },
+            }
+          : prev,
       );
       void qc.invalidateQueries({ queryKey: qk.projects });
       void qc.invalidateQueries({ queryKey: qk.project(projectKey) });

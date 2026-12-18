@@ -7,6 +7,7 @@ import { assertPermission, readableProjectIds, requireUser } from '#shared/acces
 import { projectWorkspaceId } from '@repo/db';
 import { HttpError } from '#shared/lib';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
+import { addFavorite, removeFavorite } from '#modules/favorites/service';
 import { listWorkspacePeople, seesWorkspace } from '#modules/workspaces/service';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
@@ -38,6 +39,7 @@ import {
   InitiativeOptionListResponse,
   InitiativeOwnerOptionListResponse,
   InitiativePageResponse,
+  InitiativeProgressResponse,
   InitiativeReportResponse,
   InitiativeResponse,
   InitiativeSearchHitListResponse,
@@ -61,13 +63,11 @@ import {
   workspaceInitiativesParams,
 } from './model';
 import {
-  addFavoriteInitiative,
   createInitiative,
   deleteInitiative,
   getInitiative,
   homeScope,
   initiativeLabelOptions,
-  listFavoriteInitiatives,
   listInitiativeGroups,
   listInitiativeOptions,
   listInitiatives,
@@ -75,7 +75,6 @@ import {
   pickInitiatives,
   projectPlace,
   projectScope,
-  removeFavoriteInitiative,
   searchInitiatives,
   updateInitiative,
   type InitiativeSort,
@@ -100,7 +99,7 @@ import {
   type InitiativeAttachmentRow,
 } from './attachments';
 import { listFeed } from './activity';
-import { getInitiativeReport } from './report';
+import { getInitiativeProgress, getInitiativeReport } from './report';
 
 // Public shape returned to the UI, identical to an issue attachment's: never the
 // object key. `url` is the public, no-auth download route, so it can be embedded
@@ -149,7 +148,7 @@ function filterOf(query: FilterQuery) {
     search: query.search,
     owners: list(query.owner),
     priorities: list(query.priority),
-    labelIds: ids(query.label) ?? undefined,
+    labels: list(query.label),
     healths: list(query.health),
     teams: list(query.team),
     sort: query.sort,
@@ -223,26 +222,6 @@ export const initiativeRoutes = new Elysia({
           '`group` names another field. Lists active, planned and proposed initiatives, or ' +
           'the statuses `status` names. Load more of one group from the paged list, ' +
           'filtered by its key.',
-      },
-    },
-  )
-
-  .get(
-    '/projects/:projectKey/initiatives/favorites',
-    async ({ project, user, request }) => {
-      const userId = requireUser(user).id;
-      return listFavoriteInitiatives(
-        await projectScope(project.id, userId, request.headers),
-        userId,
-      );
-    },
-    {
-      permission: ['initiatives', 'read'],
-      feature: 'initiatives',
-      response: { 200: InitiativeOptionListResponse, ...accessErrors },
-      detail: {
-        summary: 'List favorite initiatives',
-        description: "List the caller's favorite initiatives in a project.",
       },
     },
   )
@@ -545,7 +524,7 @@ export const initiativeRoutes = new Elysia({
   .put(
     '/initiatives/:initiativeId/favorite',
     async ({ params, user }) => {
-      await addFavoriteInitiative(params.initiativeId, requireUser(user).id);
+      await addFavorite(requireUser(user).id, 'initiative', params.initiativeId);
       return noContent();
     },
     {
@@ -554,7 +533,7 @@ export const initiativeRoutes = new Elysia({
       response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Favorite an initiative',
-        description: "Add an initiative to the caller's favorites.",
+        description: "Add an initiative to the caller's favorites. A new favorite goes last.",
       },
     },
   )
@@ -562,7 +541,7 @@ export const initiativeRoutes = new Elysia({
   .delete(
     '/initiatives/:initiativeId/favorite',
     async ({ params, user }) => {
-      await removeFavoriteInitiative(params.initiativeId, requireUser(user).id);
+      await removeFavorite(requireUser(user).id, 'initiative', params.initiativeId);
       return noContent();
     },
     {
@@ -657,6 +636,33 @@ export const initiativeRoutes = new Elysia({
         summary: 'Get an initiative feed',
         description: "Get an initiative's activity feed.",
         ...mcpTool('list_initiative_activity'),
+      },
+    },
+  )
+
+  .get(
+    '/initiatives/:initiativeId/progress',
+    async ({ params, initiativeOwner, user, request }) => {
+      const userId = requireUser(user).id;
+      const [found, visible] = await Promise.all([
+        getInitiative(params.initiativeId, userId, request.headers),
+        initiativeIssueProjects(initiativeOwner.workspaceId, userId, request.headers),
+      ]);
+      if (!found) throw new HttpError(404, 'Initiative not found');
+      return {
+        initiative: found,
+        ...(await getInitiativeProgress(params.initiativeId, visible)),
+      };
+    },
+    {
+      params: initiativeParams,
+      initiative: 'read',
+      response: { 200: InitiativeProgressResponse, ...commonErrors },
+      detail: {
+        summary: "Get an initiative's progress",
+        description:
+          'The initiative with the summary and the burnup of its report, as a dashboard shows ' +
+          'them. Needs work item read in a project of its issues, as the report does.',
       },
     },
   )

@@ -636,6 +636,7 @@ export async function insertSnapshotProject(
   const created = await mapProject({
     ...row,
     teamName: team.name,
+    teamImage: team.image,
     teamSlug: team.slug,
     teamMcpEnabled: team.mcpEnabled,
     teamCycles: team.teamCycles,
@@ -699,10 +700,14 @@ export async function copyProject(
           .insert(projectDocument)
           .values({
             projectId: proj.id,
+            teamId: proj.teamId,
+            workspaceId: proj.workspaceId,
             title: d.title,
             content: d.content,
             contentJson: d.contentJson,
             icon: d.icon,
+            cover: d.cover,
+            coverPosition: d.coverPosition,
             metadata: d.metadata,
             fullWidth: d.fullWidth,
             isPrivate: d.isPrivate,
@@ -772,14 +777,13 @@ export async function copyProject(
               content: replaceAssetReferences(
                 source.content,
                 source.id,
-                proj,
                 targetDocumentId,
                 publicIds,
               ),
+              cover: replaceAssetReferences(source.cover, source.id, targetDocumentId, publicIds),
               contentJson: replaceAssetReferences(
                 source.contentJson,
                 source.id,
-                proj,
                 targetDocumentId,
                 publicIds,
               ),

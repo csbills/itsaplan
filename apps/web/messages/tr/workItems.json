@@ -129,6 +129,7 @@
     "noType": "Tür yok",
     "noInitiative": "Girişim yok",
     "noCycle": "Döngü yok",
+    "noSource": "Kaynak yok",
     "noMember": "Değer yok"
   },
   "boardDrop": {
@@ -145,8 +146,8 @@
     "emptyTitle": "Henüz pano yok",
     "emptyDescription": "Pano, birkaç ekibin ve projenin iş maddelerini tek yerde gösterir.",
     "options": "Pano seçenekleri",
-    "pin": "Kenar çubuğuna sabitle",
-    "unpin": "Kenar çubuğundan kaldır",
+    "addFavorite": "Favorilere ekle",
+    "removeFavorite": "Favorilerden çıkar",
     "edit": "Filtreleri ve görünümü düzenle",
     "settings": "Pano ayarları",
     "delete": "Panoyu sil",
@@ -155,12 +156,7 @@
     "deleted": "Pano silindi",
     "saved": "Pano kaydedildi",
     "created": "Pano oluşturuldu",
-    "name": "Ad",
     "namePlaceholder": "Mobil sürüm",
-    "workspace": "Çalışma alanı",
-    "onlyMe": "Yalnızca ben",
-    "sources": "Ekipler ve projeler",
-    "wholeTeam": "tüm projeler, yenileri de",
     "create": "Pano oluştur"
   }
 }

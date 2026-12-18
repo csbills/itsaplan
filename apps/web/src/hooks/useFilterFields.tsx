@@ -9,12 +9,13 @@ import {
   CircleDashed,
   CircleDot,
   CircleDotDashed,
-  RefreshCw,
+  CirclePlay,
+  Import,
   Shapes,
   SignalHigh,
-  SquareKanban,
+  Box,
   Tag,
-  Target,
+  Navigation2,
   UserPen,
   UserRound,
 } from 'lucide-react';
@@ -52,6 +53,9 @@ import {
 import { customFieldKey, isFieldEnabled, type GroupField } from '@/utils/viewSettings';
 import { holdsMembers, memberCandidates } from '@/utils/memberFields';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
+import { useSourceMarks } from '@/hooks/useSourceMark';
+import { GIT_CONNECTION_PROVIDERS } from '@/utils/gitProviderConfig';
+import { actorSourceIcons } from '@/cloud';
 import { byKey } from '@/utils/messageKey';
 import Avatar from '@/components/common/Avatar';
 import { colorDot } from '@/components/common/fields/colorDot';
@@ -116,6 +120,22 @@ function cycleOptions(project: ProjectDetail): FieldOption[] {
   ];
 }
 
+// The sources to offer: every repository host and every source the edition adds, so a
+// condition can name one no issue came from yet, such as an agent schedule's. Then any other
+// an issue carries or a saved condition names, so its pill still reads by name.
+function sourceKeys(project: ProjectDetail, kept?: FilterSet | null): string[] {
+  const named = (kept?.conditions ?? [])
+    .filter((c) => c.field === 'source')
+    .flatMap((c) => c.values);
+  const keys = [
+    ...GIT_CONNECTION_PROVIDERS,
+    ...Object.keys(actorSourceIcons),
+    ...project.issues.map((issue) => issue.source),
+    ...named,
+  ];
+  return [...new Set(keys.filter((key): key is string => typeof key === 'string'))];
+}
+
 // A person or an agent, with the avatar the issue fields show.
 function personOption(person: Assignee): FieldOption {
   return {
@@ -156,6 +176,7 @@ export function useFilterFields(projectKey?: string) {
   const cycleStatus = byKey(useTranslations('filters.cycleStatus'));
   const initiativeStatus = byKey(useTranslations('filters.initiativeStatus'));
   const priorityLabel = usePriorityLabel();
+  const sourceMark = useSourceMarks();
 
   const booleanOptions: FieldOption[] = [
     { value: true, label: t('boolean.true') },
@@ -247,6 +268,21 @@ export function useFilterFields(projectKey?: string) {
         options: people(project.assignees, t('unset.creator'), true),
       },
       {
+        field: 'source',
+        label: t('fields.source'),
+        icon: <Import />,
+        kind: 'set',
+        options: [
+          { value: null, label: t('unset.source'), icon: <CircleDashed /> },
+          ...sourceKeys(project, kept)
+            .map((key) => {
+              const { label, mark } = sourceMark(key, 'size-4');
+              return { value: key, label, icon: mark };
+            })
+            .sort((a, b) => a.label.localeCompare(b.label)),
+        ],
+      },
+      {
         field: 'priority',
         label: t('fields.priority'),
         icon: <SignalHigh />,
@@ -274,7 +310,7 @@ export function useFilterFields(projectKey?: string) {
       {
         field: 'initiative',
         label: t('fields.initiative'),
-        icon: <Target />,
+        icon: <Navigation2 />,
         kind: 'set',
         options: [
           ...INITIATIVE_FILTER_STATUSES.map((s) => ({
@@ -288,7 +324,7 @@ export function useFilterFields(projectKey?: string) {
       {
         field: 'cycle',
         label: t('fields.cycle'),
-        icon: <RefreshCw />,
+        icon: <CirclePlay />,
         kind: 'set',
         options: [
           ...CYCLE_FILTER_STATUSES.map((s) => ({
@@ -319,7 +355,7 @@ export function useFilterFields(projectKey?: string) {
       {
         field: 'project',
         label: t('fields.project'),
-        icon: <SquareKanban />,
+        icon: <Box />,
         kind: 'set',
         options: (project.merged?.projects ?? []).map(({ project: p }) => ({
           value: p.id,

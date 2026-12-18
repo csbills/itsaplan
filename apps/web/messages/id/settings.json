@@ -142,6 +142,7 @@
     "project": "Proyek",
     "projectHint": "Kunci menjadi awalan setiap issue dan tidak dapat diubah.",
     "key": "Kunci",
+    "ownerOnly": "Hanya pemilik proyek yang mengubah nama dan deskripsi.",
     "features": "Fitur",
     "featuresHint": "Bagian yang ditampilkan proyek ini. Menonaktifkannya akan menyembunyikan bagian tersebut tanpa menghapus isinya.",
     "featureHints": {
@@ -776,6 +777,14 @@
       "issue_type": "Jenis issue",
       "initiative": "Inisiatif",
       "worklog": "Catatan waktu"
+    },
+    "log": {
+      "title": "Log",
+      "lines": "{count, plural, other {# baris}}",
+      "warnings": "{count, plural, other {# peringatan}}",
+      "errors": "{count, plural, other {# kesalahan}}",
+      "showEarlier": "{count, plural, other {Tampilkan # baris sebelumnya}}",
+      "repeated": "Ditulis {count} kali, terakhir pada {time}"
     }
   },
   "issueTemplates": {

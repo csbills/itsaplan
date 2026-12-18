@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Bölümleri daralt",
     "expand": "Bölümleri genişlet",
+    "groups": {
+      "team": "Takım",
+      "connections": "Bağlantılar"
+    },
     "info": {
       "title": "Bilgi",
       "description": "Takım ve takımdaki rolünüz."
@@ -64,25 +68,33 @@
     }
   },
   "info": {
-    "team": "Takım",
-    "teamHint": "Takım projelerinin altında toplandığı ad.",
     "slug": "URL",
-    "slugHint": "Değişiklikleri kaydetmek için gereklidir. Küçük harfler, rakamlar ve tireler.",
+    "slugHint": "Takımın bağlantıları bununla başlar. Küçük harf, rakam ve kısa çizgi.",
     "slugInvalid": "Harfle başlayan, 2–40 arası küçük harf, rakam veya tire kullanın.",
+    "slugRedirects": "Bu URL daha önce başka bir takım veya çalışma alanına aitti. Eski bağlantıları artık çalışmayacak.",
     "role": "Rolünüz",
     "created": "Oluşturulma",
     "leads": "Sahipler ve yöneticiler",
     "leadsHint": "Bu takımı ve projelerini yönetebilen kişiler.",
     "saved": "Takım kaydedildi",
-    "leaveHint": "Üyesi olduğunuz projelerdeki erişiminiz kalır. Takıma tekrar katılmak için bir sahibin sizi eklemesi gerekir.",
+    "leaveHint": "Takımın tüm projelerinden de ayrılırsınız. Geri dönmek için bir sahibin sizi davet etmesi gerekir.",
     "delete": {
       "action": "Takımı sil",
-      "hint": "Üyeleri, rolleri, proje şablonları, davetleri, yetenekleri, araçları ve entegrasyonları takımla birlikte silinir. Kişilerin hesapları ve diğer takımları korunur.",
+      "hint": "Takım, ayarlarıyla birlikte silinir. Üyelerin hesapları ve diğer takımları korunur.",
       "blocked": "Önce takımın projelerini ve yapay zekâ ajanlarını silin.",
+      "blockedPages": "Önce takımın Belgeler sayfalarını taşıyın veya silin ya da çalışma alanı sahibinden isteyin.",
+      "pagesDeleted": "Belgeler sayfaları da silinir: {count}.",
+      "pagesPrivate": "Yalnızca yazarlarının gördüğü özel sayfalar: {count}.",
       "title": "{name} silinsin mi?",
-      "description": "<strong>{name}</strong> takımı; üyeleri, rolleri, proje şablonları, davetleri, yetenekleri, araçları ve entegrasyonlarıyla birlikte silinecektir. Kişilerin hesapları ve diğer takımları korunur. Bu işlem geri alınamaz.",
+      "description": "<strong>{name}</strong> takımı ayarlarıyla birlikte silinir. Üyelerin hesapları ve diğer takımları korunur. Bu işlem geri alınamaz.",
       "deleted": "Takım silindi"
     }
+  },
+  "slugChange": {
+    "redirect": "<code>{from}</code> içeren bağlantılar <code>{to}</code> adresini açacak.",
+    "lost": "<code>{previous}</code> içeren bağlantılar artık çalışmayacak.",
+    "once": "Yalnızca son eski URL saklanır. Bir sonraki değişiklikten sonra <code>{from}</code> içeren bağlantılar çalışmayacak.",
+    "confirm": "URL'yi değiştir"
   },
   "columns": {
     "project": "Proje",
@@ -127,8 +139,11 @@
     "renewing": "Yenileniyor…"
   },
   "manage": {
-    "label": "Takımları yönet",
+    "label": "Çalışma alanını yönet",
     "teams": "Takımlar",
+    "yourTeams": "Takımlarınız",
+    "otherTeams": "Diğer takımlar",
+    "noOtherTeams": "Başka takım yok",
     "empty": "Henüz herhangi bir takıma ait değilsiniz.",
     "newTeam": "Yeni takım",
     "leaveAction": "Takımdan ayrıl",
@@ -767,7 +782,15 @@
     "triggerFieldCount": "{count, plural, one {# alan} other {# alan}}",
     "projectsCount": "{count, plural, one {# projede} other {# projede}} çalışır",
     "showAllProjects": "{count} projenin tümünü göster",
-    "changeProjects": "Projeleri değiştir"
+    "changeProjects": "Projeleri değiştir",
+    "home": {
+      "subtitle": "{workspace} içinde erişebildiğiniz yapay zekâ ajanları.",
+      "team": "Ekip",
+      "loadFailed": "Ajanlar yüklenemedi",
+      "loadFailedHint": "Bağlantınızı kontrol edip tekrar deneyin.",
+      "noMatch": "Ajan bulunamadı",
+      "noMatchHint": "Başka bir arama deneyin veya filtreleri değiştirin."
+    }
   },
   "members": {
     "roleSaved": "{name} artık {role}",
@@ -806,10 +829,7 @@
       "admin": "Çalışma alanı yöneticisi"
     },
     "info": {
-      "title": "Çalışma Alanı",
       "description": "Takımlarınızın bağlı olduğu çalışma alanı.",
-      "workspace": "Çalışma alanı",
-      "workspaceHint": "Herkesin bu çalışma alanı için gördüğü ad.",
       "slugHint": "Çalışma alanının bağlantıları bununla başlar. Küçük harf, rakam ve kısa çizgi.",
       "slugOwnerOnly": "URL'yi yalnızca sahip değiştirir.",
       "role": "Rolünüz",
@@ -824,6 +844,18 @@
       "owner": "Yalnızca sahip",
       "managers": "Sahip ve yöneticiler",
       "members": "Takımlardaki herkes"
+    },
+    "joinRequests": {
+      "title": "Katılma istekleri",
+      "description": "Çalışma alanının dışındaki kişiler başlangıç ekranından katılmak ister.",
+      "who": "Kim yanıtlar",
+      "whoHint": "Her isteği gelen kutusunda alır ve kişiyi herhangi bir projeye ekleyebilir.",
+      "ownerOnly": "İsteklere kimin yanıt vereceğini yalnızca sahip seçer.",
+      "owner": "Yalnızca sahip",
+      "managers": "Sahip ve yöneticiler",
+      "chosen": "Seçilen yöneticiler",
+      "noneChosen": "Kimse seçilmedi, bu yüzden sahip yanıtlar.",
+      "saved": "İstek ayarları kaydedildi"
     },
     "runLimit": {
       "title": "Aynı anda ajan çalıştırma",
@@ -912,7 +944,9 @@
     "delete": {
       "action": "Çalışma alanını sil",
       "hint": "Takımları da onunla birlikte silinir. Kişilerin hesapları ve diğer takımları korunur.",
-      "blocked": "Önce takımlarının projelerini ve yapay zekâ ajanlarını silin.",
+      "blocked": "Önce takımlarının projelerini ve yapay zekâ ajanlarını, ayrıca girişimlerini silin.",
+      "pagesDeleted": "Belgeler sayfaları da silinir: {count}.",
+      "pagesPrivate": "Yalnızca yazarlarının gördüğü özel sayfalar: {count}.",
       "title": "{name} silinsin mi?",
       "description": "<strong>{name}</strong> ve takımları silinecektir. Kişilerin hesapları ve diğer takımları korunur. Bu işlem geri alınamaz.",
       "deleted": "Çalışma alanı silindi"
@@ -922,6 +956,11 @@
       "description": "Her takımın ajanlarının modellere harcadığı miktar."
     },
     "settingsGroup": "Ayarlar",
+    "settingsGroups": {
+      "workspace": "Çalışma alanı",
+      "integrations": "Entegrasyonlar",
+      "access": "Erişim"
+    },
     "modelPrices": {
       "title": "Model fiyatları",
       "description": "Yapay zekâ kullanımı her model çağrısını 1 milyon token başına bu fiyatlarla maliyetlendirir. Bir değişiklik geçmiş çağrıları da yeniden hesaplar.",

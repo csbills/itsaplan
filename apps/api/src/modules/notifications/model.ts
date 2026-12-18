@@ -8,6 +8,7 @@ const NotificationResponse = t.Object({
   type: t.String(),
   actorUserId: t.Nullable(t.String()),
   actorName: t.Nullable(t.String()),
+  actorImage: t.Nullable(t.String()),
   readAt: t.Nullable(t.String()),
   snoozedUntil: t.Nullable(t.String()),
   createdAt: t.String(),
@@ -20,12 +21,20 @@ const NotificationResponse = t.Object({
   documentTitle: t.Nullable(t.String()),
   documentIcon: t.Nullable(t.String()),
   documentCommentId: t.Nullable(t.String()),
-  projectId: t.Number(),
-  projectKey: t.String(),
-  projectName: t.String(),
+  workspaceId: t.Number(),
+  projectId: t.Nullable(t.Number()),
+  projectKey: t.Nullable(t.String()),
+  projectName: t.Nullable(t.String()),
+  documentTeamId: t.Nullable(
+    t.Number({ description: 'The team of a page that is in no project; null otherwise.' }),
+  ),
+  documentTeamName: t.Nullable(t.String()),
   fromState: t.Nullable(t.String()),
   toState: t.Nullable(t.String()),
   reactionEmoji: t.Nullable(t.String()),
+  joinRequestId: t.Nullable(
+    t.Number({ description: 'The request to join the workspace a join_request event is about.' }),
+  ),
 });
 
 export const NotificationPageResponse = t.Object({
@@ -42,6 +51,18 @@ const projectIdsQuery = idListQuery(
   'Comma-separated project ids: only the notifications of these projects.',
 );
 
+const teamIdsQuery = idListQuery(
+  "Comma-separated team ids: the notifications of these teams' own Docs, besides those of projectIds.",
+);
+
+const workspaceIdQuery = t.Optional(
+  t.Numeric({
+    minimum: 1,
+    description:
+      'Only the notifications of this workspace: of its projects and of its team and workspace Docs.',
+  }),
+);
+
 export const listNotificationsQuery = t.Object({
   limit: t.Optional(t.String({ description: '1-100. Default 30.' })),
   cursor: t.Optional(t.String({ description: 'nextCursor from the previous page.' })),
@@ -49,6 +70,8 @@ export const listNotificationsQuery = t.Object({
   from: t.Optional(t.String({ description: 'Actor user id.' })),
   projectId: t.Optional(t.String()),
   projectIds: projectIdsQuery,
+  teamIds: teamIdsQuery,
+  workspaceId: workspaceIdQuery,
   includeRead: t.Optional(t.String({ description: "'false' hides read. Default true." })),
   includeSnoozed: t.Optional(t.String({ description: "'true' shows snoozed. Default false." })),
 });
@@ -56,6 +79,8 @@ export const listNotificationsQuery = t.Object({
 export const unreadCountQuery = t.Object({
   projectId: t.Optional(t.String({ description: 'Scope the count to one project.' })),
   projectIds: projectIdsQuery,
+  teamIds: teamIdsQuery,
+  workspaceId: workspaceIdQuery,
 });
 
 export const markAllReadBody = t.Optional(
@@ -67,6 +92,15 @@ export const markAllReadBody = t.Optional(
         description: 'Only the notifications of these projects.',
       }),
     ),
+    teamIds: t.Optional(
+      t.Array(t.Integer({ minimum: 1 }), {
+        minItems: 1,
+        description: "The notifications of these teams' own Docs, besides those of projectIds.",
+      }),
+    ),
+    workspaceId: t.Optional(
+      t.Integer({ minimum: 1, description: 'Only the notifications of this workspace.' }),
+    ),
     types: t.Optional(
       t.Array(
         t.Union([
@@ -75,6 +109,7 @@ export const markAllReadBody = t.Optional(
           t.Literal('commented'),
           t.Literal('state_changed'),
           t.Literal('reacted'),
+          t.Literal('join_request'),
         ]),
         { minItems: 1 },
       ),
@@ -98,6 +133,8 @@ export const deleteNotificationsQuery = t.Object({
   ),
   projectId: t.Optional(t.String({ description: 'Scope the delete to one project.' })),
   projectIds: projectIdsQuery,
+  teamIds: teamIdsQuery,
+  workspaceId: workspaceIdQuery,
   types: t.Optional(t.String()),
   from: t.Optional(t.String()),
   includeRead: t.Optional(t.String()),

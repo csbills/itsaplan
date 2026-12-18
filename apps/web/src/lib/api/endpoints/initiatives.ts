@@ -28,6 +28,7 @@ export interface InitiativeTeam {
   id: number;
   name: string;
   ref: string;
+  image: string | null;
 }
 
 export interface InitiativeOwner {
@@ -104,7 +105,7 @@ export const INITIATIVE_SORTS = [
 
 export type InitiativeSort = (typeof INITIATIVE_SORTS)[number];
 
-// What a list of initiatives is narrowed by. 'none' in owners, priorities and healths
+// What a list of initiatives is narrowed by. 'none' in owners, priorities, healths and labels
 // matches an initiative without one. `teams` holds the ids of the lead teams, where 'none'
 // is a global initiative.
 export interface InitiativeFilter {
@@ -150,13 +151,21 @@ const filterQuery = (scope: InitiativeScope, filter: InitiativeFilter) => ({
   ids: scope.kind === 'workspace' ? scope.projectIds?.join(',') : undefined,
 });
 
-export const INITIATIVE_GROUPINGS = ['status', 'priority', 'owner', 'team', 'none'] as const;
+export const INITIATIVE_GROUPINGS = [
+  'status',
+  'priority',
+  'owner',
+  'team',
+  'label',
+  'none',
+] as const;
 
 export type InitiativeGrouping = (typeof INITIATIVE_GROUPINGS)[number];
 
 // One group of a list, with its first page and its total. `key` is the status, priority,
-// owner user id or team id it holds, 'none' for an initiative without one (a global one by
-// team), and 'all' for a list without groups.
+// health, owner user id or team id it holds, or the comma-separated ids of its labels, which
+// share one name; 'none' for an initiative without one (a global one by team), and 'all' for a
+// list without groups. An initiative with several labels is in the group of each.
 export interface InitiativeGroup {
   key: string;
   items: Initiative[];
@@ -235,7 +244,7 @@ export const listInitiatives = (scope: InitiativeScope, params: InitiativeListPa
 
 export const listInitiativeGroups = (
   scope: InitiativeScope,
-  grouping: InitiativeGrouping,
+  grouping: InitiativeGrouping | 'health',
   filter: InitiativeFilter,
   pageSize: number,
 ) => {
@@ -300,9 +309,6 @@ export const listInitiativeLabelOptions = (
   );
 };
 
-export const listFavoriteInitiatives = (projectKey: string) =>
-  request<InitiativeOption[]>(`/projects/${encodeURIComponent(projectKey)}/initiatives/favorites`);
-
 // Title search over the initiatives the user sees, or over those of projectId only.
 export const searchInitiatives = (params: { q: string; projectId?: number }) => {
   const q = new URLSearchParams({ q: params.q });
@@ -321,6 +327,16 @@ export interface InitiativeReport extends ScopeReport {
 
 export const getInitiativeReport = (id: number) =>
   request<InitiativeReport>(`/initiatives/${id}/report`);
+
+// An initiative with its report's summary and burnup, as a dashboard shows it.
+export interface InitiativeProgressReport {
+  initiative: Initiative;
+  summary: ScopeReport['summary'];
+  burnup: Burnup;
+}
+
+export const getInitiativeProgress = (id: number) =>
+  request<InitiativeProgressReport>(`/initiatives/${id}/progress`);
 
 export const setInitiativeFavorite = (id: number, favorite: boolean) =>
   request<void>(`/initiatives/${id}/favorite`, { method: favorite ? 'PUT' : 'DELETE' });

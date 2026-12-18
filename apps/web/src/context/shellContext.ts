@@ -25,11 +25,12 @@ export type ShellContext = {
   // What the work items board's filters put on a new issue. onAddIssue applies
   // them already.
   newIssueDefaults: NewIssueDefaults;
-  // A board that holds no project the person may read, which leaves `project` null.
-  emptyBoardId: number | null;
-  // Opens the side panel on a new conversation with the agent. With a prompt (the home
-  // page's ask box) the panel stands over the whole page and sends it.
-  onChatWithAgent: (agentId: number, prompt?: string) => void;
+  // A board or a Home dashboard that holds no project the person may read, which leaves
+  // `project` null.
+  noProjects: boolean;
+  // Opens the side panel on a new conversation with the agent, sending `prompt` when given.
+  // `fullscreen` stands the panel over the whole page.
+  onChatWithAgent: (agentId: number, open?: { prompt?: string; fullscreen?: boolean }) => void;
   agentsPanelOpen: boolean;
   // Opens the agent editor on a new agent of the team. Null outside the home page.
   onCreateAgent: ((teamId: number) => void) | null;
@@ -38,6 +39,9 @@ export type ShellContext = {
   // On a home page, loads a project as `project`, or none for null: the inbox of the
   // workspace's projects opens a notification in it.
   focusProject: (ref: string | null) => void;
+  // On a home list, opens an issue of the project in the side panel, which loads the project
+  // as `project` while it shows the issue.
+  onOpenHomeIssue: (projectRef: string, issueId: number) => void;
   // Where a page puts its own breadcrumb in the header (ShellHeaderCrumbs): the element, and
   // `claim`, held while the page shows one so the page's label gives way.
   header: { slot: HTMLElement | null; claim: () => () => void };

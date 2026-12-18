@@ -142,6 +142,7 @@
     "project": "项目",
     "projectHint": "项目标识是工作项编号的前缀，创建后无法更改。",
     "key": "标识",
+    "ownerOnly": "只有项目所有者可以更改名称和描述。",
     "features": "功能",
     "featuresHint": "选择此项目显示的功能区。关闭功能只会隐藏入口，不会删除内容。",
     "featureHints": {
@@ -776,6 +777,14 @@
       "issue_type": "工作项类型",
       "initiative": "计划",
       "worklog": "工时记录"
+    },
+    "log": {
+      "title": "日志",
+      "lines": "{count, plural, other {# 行}}",
+      "warnings": "{count, plural, other {# 条警告}}",
+      "errors": "{count, plural, other {# 个错误}}",
+      "showEarlier": "{count, plural, other {显示前面 # 行}}",
+      "repeated": "写入 {count} 次，最后一次 {time}"
     }
   },
   "issueTemplates": {

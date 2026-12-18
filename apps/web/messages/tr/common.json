@@ -35,6 +35,7 @@
   "fullscreen": "Tam ekran",
   "exitFullscreen": "Tam ekrandan çık",
   "resizePropertiesPanel": "Özellikler panelini yeniden boyutlandır",
+  "resizeIssuePanel": "İş paneli boyutunu değiştir",
   "resizeTitleColumn": "Başlık sütununu yeniden boyutlandır",
   "today": "Bugün",
   "openGeneralSettings": "Genel ayarları aç",
@@ -68,7 +69,9 @@
         "toggle": "Ajan çalıştırmalarını göster veya gizle"
       },
       "issue": {
-        "new": "Yeni iş"
+        "new": "Yeni iş",
+        "next": "Yan panelde sonraki işi aç",
+        "prev": "Yan panelde önceki işi aç"
       },
       "initiative": {
         "new": "Yeni girişim"
@@ -195,7 +198,7 @@
   "features": {
     "initiatives": "Girişimler",
     "cycles": "Döngüler",
-    "dashboards": "Panolar",
+    "dashboards": "Gösterge panelleri",
     "documents": "Belgeler",
     "notes": "Notlar",
     "subtasks": "Alt işler",
@@ -224,6 +227,10 @@
   "editor": {
     "linkUrl": "Bağlantı URL'si",
     "codeBlock": "Kod bloğu",
+    "diagram": "Diyagram",
+    "diagramCode": "Kod",
+    "diagramView": "Diyagram",
+    "diagramError": "Diyagram çizilemedi:",
     "table": "Tablo",
     "tableAddRow": "Satır ekle",
     "tableDeleteRow": "Satır sil",
@@ -372,5 +379,23 @@
     "application": "Discord uygulaması",
     "applicationHint": "Bot jetonunun ait olduğu uygulama. Üyeler bağlanırken uygulamanın adını görür."
   },
-  "fromHost": "{host} kaynaklı"
+  "fromHost": "{host} kaynaklı",
+  "findTeam": "Ekip bul",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Yükle",
+    "change": "Değiştir",
+    "uploading": "Yükleniyor…",
+    "updated": "Profil resmi güncellendi",
+    "removed": "Profil resmi kaldırıldı",
+    "tooLarge": "Görsel boyutu {mb} MB sınırını aşıyor",
+    "formats": "PNG, JPEG, GIF, WebP veya AVIF.",
+    "maxSize": "En fazla {mb} MB."
+  },
+  "projectSources": {
+    "title": "Ekipler ve projeler",
+    "wholeTeam": "tüm projeler, yenileri de",
+    "onlyMe": "Yalnızca ben",
+    "workspace": "Çalışma alanı"
+  }
 }

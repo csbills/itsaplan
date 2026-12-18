@@ -35,6 +35,7 @@
   "fullscreen": "전체 화면",
   "exitFullscreen": "전체 화면 종료",
   "resizePropertiesPanel": "속성 패널 크기 조절",
+  "resizeIssuePanel": "이슈 패널 크기 조정",
   "resizeTitleColumn": "제목 열 너비 조절",
   "today": "오늘",
   "openGeneralSettings": "일반 설정 열기",
@@ -68,7 +69,9 @@
         "toggle": "에이전트 실행 표시 또는 숨기기"
       },
       "issue": {
-        "new": "새 이슈"
+        "new": "새 이슈",
+        "next": "사이드 패널에서 다음 이슈 열기",
+        "prev": "사이드 패널에서 이전 이슈 열기"
       },
       "initiative": {
         "new": "새 이니셔티브"
@@ -224,6 +227,10 @@
   "editor": {
     "linkUrl": "링크 URL",
     "codeBlock": "코드 블록",
+    "diagram": "다이어그램",
+    "diagramCode": "코드",
+    "diagramView": "다이어그램",
+    "diagramError": "다이어그램을 그릴 수 없습니다:",
     "table": "테이블",
     "tableAddRow": "행 추가",
     "tableDeleteRow": "행 삭제",
@@ -372,5 +379,23 @@
     "application": "Discord 애플리케이션",
     "applicationHint": "봇 토큰이 속한 애플리케이션입니다. 멤버는 연결할 때 이 이름을 봅니다."
   },
-  "fromHost": "{host}에서"
+  "fromHost": "{host}에서",
+  "findTeam": "팀 찾기",
+  "avatar": {
+    "title": "아바타",
+    "upload": "업로드",
+    "change": "변경",
+    "uploading": "업로드 중…",
+    "updated": "프로필 이미지가 변경되었습니다",
+    "removed": "프로필 이미지가 삭제되었습니다",
+    "tooLarge": "이미지가 {mb}MB 제한을 초과합니다",
+    "formats": "PNG, JPEG, GIF, WebP 또는 AVIF.",
+    "maxSize": "최대 {mb}MB."
+  },
+  "projectSources": {
+    "title": "팀과 프로젝트",
+    "wholeTeam": "모든 프로젝트, 새 프로젝트 포함",
+    "onlyMe": "나만",
+    "workspace": "워크스페이스"
+  }
 }

@@ -10,6 +10,7 @@ import {
   hasConfiguredOidc,
   getOidcLabel,
   isAccountDeactivated,
+  setAccountReadyHandler,
 } from '@repo/auth';
 import { db, hasConfiguredEmailProvider, user } from '@repo/db';
 import { cors } from '@elysiajs/cors';
@@ -24,6 +25,8 @@ import { currentUserRoutes } from './modules/current-user';
 import { EmbedSitesSchema } from './modules/settings/model';
 import { apiDocsVisible, getEmbedSites } from './modules/settings/service';
 import { syncOidcGroupsAfterCallback } from './modules/scim/oidc-sync';
+import { createGettingStarted } from './modules/getting-started/service';
+import { joinNewAccount } from './modules/join-requests/auto-join';
 import { normalizeOpenApiResponse } from './openapi';
 import { requestTracking } from './shared/request-tracker';
 import { requestUser } from './shared/auth-context';
@@ -157,9 +160,14 @@ export const app = new Elysia()
                 name: 'Workspaces',
                 description: 'Workspaces that own teams, and who manages them',
               },
+              { name: 'Slugs', description: 'Team and workspace slugs in web paths' },
               { name: 'Members', description: 'Project membership and roles' },
               { name: 'Roles', description: 'Project roles and their permissions' },
               { name: 'Invites', description: 'Project invites (create, accept, reject)' },
+              {
+                name: 'Join requests',
+                description: 'Requests to join a workspace, and answering them',
+              },
               { name: 'Columns', description: 'Work items columns and their order' },
               { name: 'Issue Types', description: 'Per-project issue types' },
               { name: 'Labels', description: 'Labels and label groups' },
@@ -214,6 +222,7 @@ export const app = new Elysia()
               },
               { name: 'Views', description: 'Saved work items views' },
               { name: 'Boards', description: 'Work items of several projects on one board' },
+              { name: 'Favorites', description: 'Your own shortcuts, ordered and in folders' },
               { name: 'Share', description: 'Public read-only sharing of issues and views' },
               { name: 'Actions', description: 'Project automation actions' },
               { name: 'Webhooks', description: 'Outgoing webhook subscriptions' },
@@ -229,6 +238,7 @@ export const app = new Elysia()
               },
               { name: 'Model Prices', description: 'The prices a workspace costs model calls at' },
               { name: 'Dashboards', description: 'Saved analytics dashboards' },
+              { name: 'Home dashboards', description: 'Dashboards over several projects' },
               { name: 'Documents', description: 'Shared project Docs pages' },
               { name: 'Link previews', description: 'Public web link metadata' },
               { name: 'Mentions', description: 'Who an @username reaches where it is written' },
@@ -433,6 +443,13 @@ mountMcp(app);
 // tools from the same mcpTool() routes and dispatches them in process. It cannot
 // import this module without a cycle, so the reference is passed here.
 setMcpApp(app);
+
+// A new account joins the team the auth settings name, through the api's seat and lock checks.
+// The first one of the instance gets the guide project.
+setAccountReadyHandler(async (account) => {
+  await joinNewAccount(account);
+  await createGettingStarted(account);
+});
 
 // App type — useful for Eden Treaty (type-safe client) on the frontend and in tests.
 export type App = typeof app;

@@ -267,6 +267,8 @@ export async function listRunnerQueue(
         projectId: agentRun.projectId,
         agentId: agentRun.agentId,
         username: aiAgent.username,
+        agentName: user.name,
+        agentImage: user.image,
         kind: aiAgent.kind,
         status: agentRun.status,
         executionState,
@@ -298,6 +300,7 @@ export async function listRunnerQueue(
       })
       .from(agentRun)
       .innerJoin(aiAgent, eq(aiAgent.id, agentRun.agentId))
+      .innerJoin(user, eq(user.id, aiAgent.userId))
       .innerJoin(project, eq(project.id, agentRun.projectId))
       .innerJoin(team, eq(team.id, project.teamId))
       .leftJoin(issue, eq(issue.id, agentRun.issueId))

@@ -35,6 +35,7 @@
   "fullscreen": "Pantalla completa",
   "exitFullscreen": "Salir de pantalla completa",
   "resizePropertiesPanel": "Redimensionar el panel de propiedades",
+  "resizeIssuePanel": "Redimensionar el panel del ticket",
   "resizeTitleColumn": "Redimensionar la columna de títulos",
   "today": "Hoy",
   "openGeneralSettings": "Abrir los ajustes generales",
@@ -68,7 +69,9 @@
         "toggle": "Mostrar u ocultar las ejecuciones de agentes"
       },
       "issue": {
-        "new": "Nuevo ticket"
+        "new": "Nuevo ticket",
+        "next": "Abrir el siguiente ticket en el panel lateral",
+        "prev": "Abrir el ticket anterior en el panel lateral"
       },
       "initiative": {
         "new": "Nueva iniciativa"
@@ -224,6 +227,10 @@
   "editor": {
     "linkUrl": "URL del enlace",
     "codeBlock": "Bloque de código",
+    "diagram": "Diagrama",
+    "diagramCode": "Código",
+    "diagramView": "Diagrama",
+    "diagramError": "No se ha podido dibujar el diagrama:",
     "table": "Tabla",
     "tableAddRow": "Añadir fila",
     "tableDeleteRow": "Eliminar fila",
@@ -372,5 +379,23 @@
     "application": "Aplicación de Discord",
     "applicationHint": "La aplicación a la que pertenece el token del bot. Los miembros ven su nombre al conectarse."
   },
-  "fromHost": "Desde {host}"
+  "fromHost": "Desde {host}",
+  "findTeam": "Buscar un equipo",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Subir",
+    "change": "Cambiar",
+    "uploading": "Subiendo…",
+    "updated": "El avatar se ha actualizado",
+    "removed": "El avatar se ha quitado",
+    "tooLarge": "La imagen excede el límite de {mb} MB",
+    "formats": "PNG, JPEG, GIF, WebP o AVIF.",
+    "maxSize": "Hasta {mb} MB."
+  },
+  "projectSources": {
+    "title": "Equipos y proyectos",
+    "wholeTeam": "todos los proyectos, también los nuevos",
+    "onlyMe": "Solo yo",
+    "workspace": "Espacio de trabajo"
+  }
 }

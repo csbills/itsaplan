@@ -142,6 +142,7 @@
     "project": "Progetto",
     "projectHint": "La key è il prefisso di ogni issue e non può cambiare.",
     "key": "Key",
+    "ownerOnly": "Solo un proprietario del progetto cambia nome e descrizione.",
     "features": "Funzionalità",
     "featuresHint": "Le sezioni che questo progetto mostra. Disattivarne una la nasconde e ne mantiene il contenuto.",
     "featureHints": {
@@ -776,6 +777,14 @@
       "issue_type": "Tipi di issue",
       "initiative": "Iniziative",
       "worklog": "Work log"
+    },
+    "log": {
+      "title": "Registro",
+      "lines": "{count, plural, one {# riga} other {# righe}}",
+      "warnings": "{count, plural, one {# avviso} other {# avvisi}}",
+      "errors": "{count, plural, one {# errore} other {# errori}}",
+      "showEarlier": "{count, plural, one {Mostra # riga precedente} other {Mostra # righe precedenti}}",
+      "repeated": "Scritta {count} volte, l'ultima il {time}"
     }
   },
   "issueTemplates": {

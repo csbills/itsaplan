@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Comprimi le sezioni",
     "expand": "Espandi le sezioni",
+    "groups": {
+      "team": "Squadra",
+      "connections": "Connessioni"
+    },
     "info": {
       "title": "Info",
       "description": "La squadra e il tuo posto in essa."
@@ -64,25 +68,33 @@
     }
   },
   "info": {
-    "team": "Squadra",
-    "teamHint": "Il nome sotto cui sono raggruppati i progetti della squadra.",
     "slug": "URL",
-    "slugHint": "Necessario per salvare le modifiche. Lettere minuscole, numeri e trattini.",
+    "slugHint": "I link alla squadra iniziano con questo. Lettere minuscole, numeri e trattini.",
     "slugInvalid": "Usa 2–40 lettere minuscole, numeri o trattini, iniziando con una lettera.",
+    "slugRedirects": "Un'altra squadra o un altro workspace aveva questo URL. I suoi vecchi link smetteranno di funzionare.",
     "role": "Il tuo ruolo",
     "created": "Creata",
     "leads": "Proprietari e manager",
     "leadsHint": "Le persone che possono gestire questa squadra e i suoi progetti.",
     "saved": "Squadra salvata",
-    "leaveHint": "Mantieni i progetti di cui fai parte. Per rientrare, un proprietario deve riaggiungerti.",
+    "leaveHint": "Lasci anche tutti i progetti della squadra. Per tornare, un proprietario deve invitarti.",
     "delete": {
       "action": "Elimina squadra",
-      "hint": "Vengono eliminati insieme a essa i suoi membri, ruoli, modelli di progetto, inviti, skill, strumenti e integrazioni. Le persone mantengono i propri account e le altre squadre.",
+      "hint": "La squadra viene eliminata con le sue impostazioni. I membri mantengono i propri account e le altre squadre.",
       "blocked": "Elimina prima i progetti e gli agenti AI della squadra.",
+      "blockedPages": "Sposta o elimina prima le pagine di Documenti della squadra, oppure chiedi al proprietario del workspace.",
+      "pagesDeleted": "Vengono eliminate anche le sue pagine di Documenti: {count}.",
+      "pagesPrivate": "Private, visibili solo ai loro autori: {count}.",
       "title": "Elimino {name}?",
-      "description": "<strong>{name}</strong> viene eliminata con i suoi membri, ruoli, modelli di progetto, inviti, skill, strumenti e integrazioni. Le persone mantengono i propri account e le altre squadre. Non è possibile annullare.",
+      "description": "<strong>{name}</strong> viene eliminata con le sue impostazioni. I membri mantengono i propri account e le altre squadre. Non è possibile annullare.",
       "deleted": "Squadra eliminata"
     }
+  },
+  "slugChange": {
+    "redirect": "I link con <code>{from}</code> apriranno <code>{to}</code>.",
+    "lost": "I link con <code>{previous}</code> smetteranno di funzionare.",
+    "once": "Viene conservato solo l'ultimo URL precedente. Dopo la prossima modifica, i link con <code>{from}</code> smetteranno di funzionare.",
+    "confirm": "Cambia URL"
   },
   "columns": {
     "project": "Progetto",
@@ -127,8 +139,11 @@
     "renewing": "Rinnovo…"
   },
   "manage": {
-    "label": "Gestisci squadre",
+    "label": "Gestisci workspace",
     "teams": "Squadre",
+    "yourTeams": "Le tue squadre",
+    "otherTeams": "Altre squadre",
+    "noOtherTeams": "Nessun'altra squadra",
     "empty": "Non fai ancora parte di nessuna squadra.",
     "newTeam": "Nuova squadra",
     "leaveAction": "Lascia la squadra",
@@ -767,7 +782,15 @@
     "triggerFieldCount": "{count, plural, one {# campo} other {# campi}}",
     "projectsCount": "Lavora in {count, plural, one {# progetto} other {# progetti}}",
     "showAllProjects": "Mostra tutti i {count} progetti",
-    "changeProjects": "Cambia progetti"
+    "changeProjects": "Cambia progetti",
+    "home": {
+      "subtitle": "Agenti AI a tua disposizione in {workspace}.",
+      "team": "Team",
+      "loadFailed": "Impossibile caricare gli agenti",
+      "loadFailedHint": "Controlla la tua connessione e riprova.",
+      "noMatch": "Nessun agente trovato",
+      "noMatchHint": "Prova un'altra ricerca o cambia i filtri."
+    }
   },
   "members": {
     "roleSaved": "{name} è ora {role}",
@@ -799,17 +822,14 @@
     "general": "Generale",
     "roles": {
       "owner": "Proprietario",
-      "admin": "Admin"
+      "admin": "Manager"
     },
     "titles": {
       "owner": "Proprietario del workspace",
-      "admin": "Admin del workspace"
+      "admin": "Manager del workspace"
     },
     "info": {
-      "title": "Workspace",
       "description": "Il workspace che possiede le tue squadre.",
-      "workspace": "Workspace",
-      "workspaceHint": "Il nome che tutti vedono per questo workspace.",
       "slugHint": "I link al workspace iniziano con questo. Lettere minuscole, numeri e trattini.",
       "slugOwnerOnly": "Solo il proprietario cambia l'URL.",
       "role": "Il tuo ruolo",
@@ -822,8 +842,20 @@
       "description": "Chi crea una squadra ne è il proprietario.",
       "ownerOnly": "Solo il proprietario cambia chi crea squadre.",
       "owner": "Solo il proprietario",
-      "managers": "Il proprietario e gli admin",
+      "managers": "Il proprietario e i manager",
       "members": "Tutti i membri delle sue squadre"
+    },
+    "joinRequests": {
+      "title": "Richieste di accesso",
+      "description": "Chi è fuori dal workspace chiede di entrarvi dalla propria schermata iniziale.",
+      "who": "Chi risponde",
+      "whoHint": "Ricevono ogni richiesta nella posta in arrivo e possono aggiungere la persona a qualsiasi progetto.",
+      "ownerOnly": "Solo il proprietario sceglie chi risponde alle richieste.",
+      "owner": "Solo il proprietario",
+      "managers": "Il proprietario e i manager",
+      "chosen": "Responsabili scelti",
+      "noneChosen": "Nessuno è scelto, quindi risponde il proprietario.",
+      "saved": "Impostazioni delle richieste salvate"
     },
     "runLimit": {
       "title": "Esecuzioni degli agenti contemporanee",
@@ -847,20 +879,20 @@
     },
     "managers": {
       "title": "Manager",
-      "description": "Il proprietario e gli admin gestiscono il workspace.",
-      "ownerOnly": "Il proprietario e gli admin gestiscono il workspace. Solo il proprietario aggiunge o rimuove gli admin.",
+      "description": "Il proprietario e i manager gestiscono il workspace.",
+      "ownerOnly": "Il proprietario e i manager gestiscono il workspace. Solo il proprietario aggiunge o rimuove i manager.",
       "person": "Persona",
       "role": "Ruolo",
-      "addAction": "Aggiungi admin",
-      "addTitle": "Aggiungi admin",
+      "addAction": "Aggiungi manager",
+      "addTitle": "Aggiungi manager",
       "addDescription": "Scegli qualcuno dalle squadre del workspace.",
       "search": "Cerca per nome o email",
       "noCandidates": "Nessuno da aggiungere",
-      "added": "{name} è ora un admin",
-      "removeAction": "Rimuovi admin",
-      "removeTitle": "Rimuovo {name} come admin?",
+      "added": "{name} è ora un manager",
+      "removeAction": "Rimuovi manager",
+      "removeTitle": "Rimuovo {name} come manager?",
       "removeDescription": "Resta nelle sue squadre ma non può più gestire il workspace.",
-      "removed": "{name} non è più un admin"
+      "removed": "{name} non è più un manager"
     },
     "scim": {
       "title": "SCIM",
@@ -912,7 +944,9 @@
     "delete": {
       "action": "Elimina workspace",
       "hint": "Le sue squadre vengono eliminate con esso. Le persone mantengono i propri account e le altre squadre.",
-      "blocked": "Elimina prima i progetti e gli agenti AI delle sue squadre.",
+      "blocked": "Elimina prima i progetti e gli agenti AI delle sue squadre e le sue iniziative.",
+      "pagesDeleted": "Vengono eliminate anche le sue pagine di Documenti: {count}.",
+      "pagesPrivate": "Private, visibili solo ai loro autori: {count}.",
       "title": "Elimino {name}?",
       "description": "<strong>{name}</strong> e le sue squadre vengono eliminati. Le persone mantengono i propri account e le altre squadre. Non è possibile annullare.",
       "deleted": "Workspace eliminato"
@@ -922,6 +956,11 @@
       "description": "Quanto gli agenti di ogni squadra hanno speso sui modelli."
     },
     "settingsGroup": "Impostazioni",
+    "settingsGroups": {
+      "workspace": "Workspace",
+      "integrations": "Integrazioni",
+      "access": "Accesso"
+    },
     "modelPrices": {
       "title": "Prezzi dei modelli",
       "description": "L'utilizzo AI tariffa ogni chiamata di modello a questi prezzi, per 1M di token. Una modifica ricontabilizza anche le chiamate passate.",
@@ -1004,7 +1043,7 @@
     "teamCycles": "Cicli di squadra",
     "teamCyclesOn": "Tutti i progetti della squadra pianificano negli stessi cicli, creati in Home › Cicli.",
     "teamCyclesOff": "Ogni progetto gestisce i propri cicli.",
-    "managerOnly": "Lo modificano i proprietari e i manager della squadra e gli admin del workspace.",
+    "managerOnly": "Lo modificano i proprietari e i manager della squadra e i manager del workspace.",
     "on": "Attivo",
     "off": "Disattivo",
     "pastKept": "I cicli completati restano come sono.",

@@ -50,6 +50,7 @@
     "assignee": "المسؤول",
     "delegate": "المفوَّض",
     "initiative": "المبادرة",
+    "changeInitiative": "تغيير المبادرة",
     "cycle": "الدورة",
     "dueDate": "تاريخ الاستحقاق",
     "clearDueDate": "مسح تاريخ الاستحقاق",
@@ -114,7 +115,8 @@
     "archive": "أرشفة المهمة",
     "delete": "حذف المهمة",
     "shareIssue": "مشاركة المهمة",
-    "move": "نقل إلى مشروع آخر"
+    "move": "نقل إلى مشروع آخر",
+    "more": "إجراءات أخرى"
   },
   "actions": {
     "deleteTitle": "حذف المهمة",
@@ -656,5 +658,6 @@
     "attemptNotRecorded": "لم تُسجَّل أي خطوات لهذه المحاولة.",
     "contextTokens": "{size} رمز",
     "tokensSplit": "إدخال {input} · إخراج {output}"
-  }
+  },
+  "hiddenParents": "مهام أصل أخرى"
 }

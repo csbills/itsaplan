@@ -1,7 +1,6 @@
 import type { CycleOption } from '@/lib/api/endpoints/cycles';
 import type { BoardIssues } from '@/lib/api/endpoints/issues';
 import { request } from '@/lib/api/core/client';
-import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 import type { Column } from '@/lib/api/endpoints/columns';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { IssueTemplate } from '@/lib/api/endpoints/issueTemplates';
@@ -16,6 +15,7 @@ export interface Project {
   id: number;
   teamId: number;
   teamName: string;
+  teamImage: string | null;
   // The team's slug, or its id while it has none.
   teamRef: string;
   // The workspace's slug: the project's pages sit under it.
@@ -148,29 +148,6 @@ export const listProjects = () => request<Project[]>('/projects');
 
 export type ProjectSort = 'key' | 'name' | 'created' | 'activity';
 
-export interface ProjectSearchFilters {
-  q?: string;
-  sort?: ProjectSort;
-  workspaceId?: number;
-  teamId?: number;
-  ids?: number[];
-  favorite?: boolean;
-  hidden?: boolean;
-}
-
-export const searchProjects = (filters: ProjectSearchFilters, params: PageParams) =>
-  request<Page<Project>>(
-    `/projects/search${pageQuery(params, {
-      q: filters.q,
-      sort: filters.sort,
-      workspaceId: filters.workspaceId?.toString(),
-      teamId: filters.teamId?.toString(),
-      ids: filters.ids?.join(','),
-      favorite: filters.favorite?.toString(),
-      hidden: filters.hidden?.toString(),
-    })}`,
-  );
-
 export type ProjectPreferencePatch = { isFavorite?: boolean; isHidden?: boolean };
 
 export const updateProjectPreferences = (projectKey: string, patch: ProjectPreferencePatch) =>
@@ -193,14 +170,15 @@ export const getBoardIssues = (projectKey: string) =>
 
 // Which projects getProjectsWorkItems loads: a board's by id, or projects opened by their
 // address by ref. By id, a project the caller may not read work items in, or an archived one,
-// is left out. By ref, each answers as getProject does, and a role without work items gets the
+// is left out; for a Home dashboard (`section`) it is one whose dashboards they may not read.
+// By ref, each answers as getProject does, and a role without work items gets the
 // setup with no issues.
-export type WorkItemsSelect = { ids: number[] } | { refs: string[] };
+export type WorkItemsSelect = { ids: number[]; section?: 'dashboards' } | { refs: string[] };
 
 // The setup, board issues and planned cycles of several projects in one call.
 export const getProjectsWorkItems = (select: WorkItemsSelect) =>
   request<ProjectDetail[]>(
     'ids' in select
-      ? `/projects/work-items?ids=${select.ids.join(',')}`
+      ? `/projects/work-items?ids=${select.ids.join(',')}${select.section ? `&section=${select.section}` : ''}`
       : `/projects/work-items?refs=${select.refs.map(encodeURIComponent).join(',')}`,
   );

@@ -44,6 +44,10 @@ export const TeamResponse = t.Object({
   workspaceSlug: t.String({ description: 'The slug of the workspace that holds the team.' }),
   name: t.String(),
   slug: t.Nullable(t.String()),
+  previousSlug: t.Nullable(t.String(), {
+    description: 'The slug before the last change. Web paths with it lead to the current one.',
+  }),
+  image: t.Nullable(t.String()),
   ref: t.String({ description: 'How web URLs name the team: its slug, or its id without one.' }),
   mcpEnabled: t.Boolean({
     description:
@@ -78,6 +82,12 @@ export const TeamResponse = t.Object({
   agentCount: t.Number({ description: 'How many AI agents the team owns.' }),
   skillCount: t.Number({ description: 'How many agent skills the team library holds.' }),
   toolCount: t.Number({ description: 'How many configured tools the team holds.' }),
+  pageCount: t.Number({
+    description: "How many pages the team's own Docs hold. 0 unless you own the team.",
+  }),
+  privatePageCount: t.Number({
+    description: 'How many of those pages are private. 0 unless you own the team.',
+  }),
   createdAt: t.String(),
 });
 

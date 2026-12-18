@@ -142,6 +142,7 @@
     "project": "Projet",
     "projectHint": "La clé préfixe chaque ticket et ne peut pas être modifiée.",
     "key": "Clé",
+    "ownerOnly": "Seul un propriétaire du projet modifie le nom et la description.",
     "features": "Sections",
     "featuresHint": "Les sections que ce projet affiche. En désactiver une la masque et conserve son contenu.",
     "featureHints": {
@@ -776,6 +777,14 @@
       "issue_type": "Types de tickets",
       "initiative": "Initiatives",
       "worklog": "Temps passé"
+    },
+    "log": {
+      "title": "Journal",
+      "lines": "{count, plural, one {# ligne} other {# lignes}}",
+      "warnings": "{count, plural, one {# avertissement} other {# avertissements}}",
+      "errors": "{count, plural, one {# erreur} other {# erreurs}}",
+      "showEarlier": "{count, plural, one {Afficher # ligne précédente} other {Afficher # lignes précédentes}}",
+      "repeated": "Écrite {count} fois, dernière fois le {time}"
     }
   },
   "issueTemplates": {

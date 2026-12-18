@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "收起分区",
     "expand": "展开分区",
+    "groups": {
+      "team": "团队",
+      "connections": "连接"
+    },
     "info": {
       "title": "信息",
       "description": "团队及你在其中的角色。"
@@ -64,25 +68,33 @@
     }
   },
   "info": {
-    "team": "团队",
-    "teamHint": "团队项目归属的名称。",
     "slug": "URL",
-    "slugHint": "保存更改前必须填写。仅限小写字母、数字和连字符。",
+    "slugHint": "团队的链接以它开头。小写字母、数字和连字符。",
     "slugInvalid": "请使用 2–40 个小写字母、数字或连字符，并以字母开头。",
+    "slugRedirects": "另一个团队或工作区曾使用此 URL。它的旧链接将失效。",
     "role": "你的角色",
     "created": "创建于",
     "leads": "所有者和管理员",
     "leadsHint": "可以管理此团队及其项目的成员。",
     "saved": "团队已保存",
-    "leaveHint": "你仍保留你参与的项目。若要重新加入，需由所有者再次添加你。",
+    "leaveHint": "你也会退出该团队的全部项目。若要回来，需由所有者邀请你。",
     "delete": {
       "action": "删除团队",
-      "hint": "其成员、角色、项目模板、邀请、技能、工具和集成会一并删除。成员会保留自己的账户和其他团队。",
+      "hint": "团队及其设置将被删除。成员会保留自己的账户和其他团队。",
       "blocked": "请先删除该团队的项目和 AI 代理。",
+      "blockedPages": "请先移动或删除该团队的文档页面，或请工作区所有者处理。",
+      "pagesDeleted": "其文档页面也会一并删除：{count}。",
+      "pagesPrivate": "其中仅作者可见的私人页面：{count}。",
       "title": "删除 {name}？",
-      "description": "<strong>{name}</strong> 及其成员、角色、项目模板、邀请、技能、工具和集成将被删除。成员会保留自己的账户和其他团队。此操作无法撤销。",
+      "description": "<strong>{name}</strong> 及其设置将被删除。成员会保留自己的账户和其他团队。此操作无法撤销。",
       "deleted": "团队已删除"
     }
+  },
+  "slugChange": {
+    "redirect": "含 <code>{from}</code> 的链接将打开 <code>{to}</code>。",
+    "lost": "含 <code>{previous}</code> 的链接将失效。",
+    "once": "只保留最近一个旧 URL。下次更改后，含 <code>{from}</code> 的链接将失效。",
+    "confirm": "更改 URL"
   },
   "columns": {
     "project": "项目",
@@ -127,8 +139,11 @@
     "renewing": "正在续期…"
   },
   "manage": {
-    "label": "管理团队",
+    "label": "管理工作区",
     "teams": "团队",
+    "yourTeams": "我的团队",
+    "otherTeams": "其他团队",
+    "noOtherTeams": "没有其他团队",
     "empty": "你还没有加入任何团队。",
     "newTeam": "新建团队",
     "leaveAction": "退出团队",
@@ -767,7 +782,15 @@
     "triggerFieldCount": "{count, plural, other {# 个字段}}",
     "projectsCount": "参与 {count, plural, other {# 个项目}}",
     "showAllProjects": "显示全部 {count} 个项目",
-    "changeProjects": "更改项目"
+    "changeProjects": "更改项目",
+    "home": {
+      "subtitle": "{workspace} 中你可使用的 AI 代理。",
+      "team": "团队",
+      "loadFailed": "无法加载代理",
+      "loadFailedHint": "请检查连接后重试。",
+      "noMatch": "未找到代理",
+      "noMatchHint": "请尝试其他搜索或更改筛选条件。"
+    }
   },
   "members": {
     "roleSaved": "{name} 现在是{role}",
@@ -799,17 +822,14 @@
     "general": "常规",
     "roles": {
       "owner": "所有者",
-      "admin": "管理员"
+      "admin": "管理者"
     },
     "titles": {
       "owner": "工作区所有者",
-      "admin": "工作区管理员"
+      "admin": "工作区管理者"
     },
     "info": {
-      "title": "工作区",
       "description": "你的团队所属的工作区。",
-      "workspace": "工作区",
-      "workspaceHint": "所有人都能看到的名称。",
       "slugHint": "工作区的链接以它开头。小写字母、数字和连字符。",
       "slugOwnerOnly": "只有所有者可以更改 URL。",
       "role": "你的角色",
@@ -822,8 +842,20 @@
       "description": "创建团队的人即为其所有者。",
       "ownerOnly": "只有所有者可以决定谁能创建团队。",
       "owner": "仅所有者",
-      "managers": "所有者和管理员",
+      "managers": "所有者和管理者",
       "members": "其团队中的所有人"
+    },
+    "joinRequests": {
+      "title": "加入请求",
+      "description": "工作区外的人可以在起始页申请加入。",
+      "who": "由谁处理",
+      "whoHint": "他们会在收件箱收到每个请求，并可以把对方加入任意项目。",
+      "ownerOnly": "只有所有者能决定由谁处理请求。",
+      "owner": "仅所有者",
+      "managers": "所有者和管理者",
+      "chosen": "指定的管理者",
+      "noneChosen": "未指定任何人，因此由所有者处理。",
+      "saved": "请求设置已保存"
     },
     "runLimit": {
       "title": "代理同时运行数",
@@ -847,20 +879,20 @@
     },
     "managers": {
       "title": "管理者",
-      "description": "所有者和管理员管理工作区。",
-      "ownerOnly": "所有者和管理员管理工作区。只有所有者可以添加或移除管理员。",
+      "description": "所有者和管理者管理工作区。",
+      "ownerOnly": "所有者和管理者管理工作区。只有所有者可以添加或移除管理者。",
       "person": "成员",
       "role": "角色",
-      "addAction": "添加管理员",
-      "addTitle": "添加管理员",
+      "addAction": "添加管理者",
+      "addTitle": "添加管理者",
       "addDescription": "从工作区的团队中选择一个人。",
       "search": "按姓名或邮箱搜索",
       "noCandidates": "没有可添加的人",
-      "added": "{name} 现在是管理员",
-      "removeAction": "移除管理员",
-      "removeTitle": "将 {name} 从管理员中移除？",
+      "added": "{name} 现在是管理者",
+      "removeAction": "移除管理者",
+      "removeTitle": "将 {name} 从管理者中移除？",
       "removeDescription": "对方仍留在自己的团队中，但无法再管理工作区。",
-      "removed": "{name} 不再是管理员"
+      "removed": "{name} 不再是管理者"
     },
     "scim": {
       "title": "SCIM",
@@ -912,7 +944,9 @@
     "delete": {
       "action": "删除工作区",
       "hint": "其中的团队会一并删除。成员会保留自己的账户和其他团队。",
-      "blocked": "请先删除其团队中的项目和 AI 代理。",
+      "blocked": "请先删除其团队中的项目和 AI 代理，以及其计划。",
+      "pagesDeleted": "其文档页面也会一并删除：{count}。",
+      "pagesPrivate": "其中仅作者可见的私人页面：{count}。",
       "title": "删除 {name}？",
       "description": "<strong>{name}</strong> 及其团队将被删除。成员会保留自己的账户和其他团队。此操作无法撤销。",
       "deleted": "工作区已删除"
@@ -922,6 +956,11 @@
       "description": "所有团队的代理在模型上的花费。"
     },
     "settingsGroup": "设置",
+    "settingsGroups": {
+      "workspace": "工作区",
+      "integrations": "集成",
+      "access": "访问权限"
+    },
     "modelPrices": {
       "title": "模型价格",
       "description": "AI 用量按这些价格（每 1M token）计算每次模型调用的花费。修改后，过去的调用也会重新计算。",
@@ -1004,7 +1043,7 @@
     "teamCycles": "团队周期",
     "teamCyclesOn": "团队的所有项目使用同一组周期，在首页 › 周期中创建。",
     "teamCyclesOff": "每个项目管理自己的周期。",
-    "managerOnly": "由团队所有者和管理者以及工作区管理员更改。",
+    "managerOnly": "由团队所有者和管理者以及工作区管理者更改。",
     "on": "开启",
     "off": "关闭",
     "pastKept": "已完成的周期保持不变。",

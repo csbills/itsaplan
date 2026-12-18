@@ -8,7 +8,7 @@ import {
   MoreHorizontal,
   Pencil,
   SkipForward,
-  Trash2,
+  Trash,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
@@ -77,7 +77,7 @@ export default function CycleActions({
           <button
             type="button"
             aria-label={t('options')}
-            className="flex items-center rounded p-0.5 text-muted-foreground/60 hover:text-foreground"
+            className="flex items-center rounded p-0.5 text-subtle-foreground hover:text-foreground"
           >
             <MoreHorizontal className="size-4" />
           </button>
@@ -117,7 +117,7 @@ export default function CycleActions({
             <>
               {canEdit && <DropdownMenuSeparator />}
               <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}>
-                <Trash2 className="size-4" />
+                <Trash className="size-4" />
                 {tCommon('delete')}
               </DropdownMenuItem>
             </>

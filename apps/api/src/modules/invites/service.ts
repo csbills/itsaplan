@@ -91,6 +91,7 @@ export type ListedInvite = Omit<InviteRow, 'token'> & { token: string | null };
 export interface InviteView {
   token: string;
   teamName: string;
+  teamImage: string | null;
   teamRef: string;
   workspaceSlug: string;
   projectKey: string | null;
@@ -426,6 +427,7 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
       token: teamInvite.token,
       teamId: team.id,
       teamName: team.name,
+      teamImage: team.image,
       teamSlug: team.slug,
       workspaceSlug: workspace.slug,
       projectKey: project.key,
@@ -451,6 +453,7 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
   return {
     token: r.token,
     teamName: r.teamName,
+    teamImage: r.teamImage,
     teamRef: teamRef({ id: r.teamId, slug: r.teamSlug }),
     workspaceSlug: r.workspaceSlug,
     projectKey: r.projectKey,
@@ -642,6 +645,16 @@ async function receivedInvitesWhere(email: string) {
   );
 }
 
+// The workspaces an email holds an invitation to that it may still accept.
+export async function invitedWorkspaceIds(email: string): Promise<number[]> {
+  const rows = await db
+    .selectDistinct({ id: team.workspaceId })
+    .from(teamInvite)
+    .innerJoin(team, eq(team.id, teamInvite.teamId))
+    .where(await receivedInvitesWhere(email));
+  return rows.map((row) => row.id);
+}
+
 export async function countReceivedInvites(email: string): Promise<number> {
   const [row] = await db
     .select({ total: sql<number>`count(*)::int` })
@@ -659,8 +672,12 @@ export async function listReceivedInvites(
     db
       .select({
         token: teamInvite.token,
+        workspaceId: team.workspaceId,
         workspaceName: workspace.name,
+        workspaceColor: workspace.color,
+        workspaceImage: workspace.image,
         teamName: team.name,
+        teamImage: team.image,
         projectKey: project.key,
         projectName: project.name,
         teamRole: teamInvite.teamRole,

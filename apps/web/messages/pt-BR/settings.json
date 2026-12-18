@@ -142,6 +142,7 @@
     "project": "Projeto",
     "projectHint": "A chave prefixa cada issue e não pode mudar.",
     "key": "Chave",
+    "ownerOnly": "Só um proprietário do projeto altera o nome e a descrição.",
     "features": "Recursos",
     "featuresHint": "Seções que este projeto mostra. Desativar uma a oculta e mantém seu conteúdo.",
     "featureHints": {
@@ -776,6 +777,14 @@
       "issue_type": "Tipos de issue",
       "initiative": "Iniciativas",
       "worklog": "Registro de tempo"
+    },
+    "log": {
+      "title": "Registro",
+      "lines": "{count, plural, one {# linha} other {# linhas}}",
+      "warnings": "{count, plural, one {# aviso} other {# avisos}}",
+      "errors": "{count, plural, one {# erro} other {# erros}}",
+      "showEarlier": "{count, plural, one {Mostrar # linha anterior} other {Mostrar # linhas anteriores}}",
+      "repeated": "Registrada {count} vezes, a última em {time}"
     }
   },
   "issueTemplates": {

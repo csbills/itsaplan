@@ -129,6 +129,7 @@
     "noType": "Sem tipo",
     "noInitiative": "Sem iniciativa",
     "noCycle": "Sem ciclo",
+    "noSource": "Sem origem",
     "noMember": "Sem valor"
   },
   "boardDrop": {
@@ -145,8 +146,8 @@
     "emptyTitle": "Ainda não há quadros",
     "emptyDescription": "Um quadro mostra os itens de trabalho de várias equipes e projetos em um só lugar.",
     "options": "Opções do quadro",
-    "pin": "Fixar na barra lateral",
-    "unpin": "Desafixar da barra lateral",
+    "addFavorite": "Adicionar aos favoritos",
+    "removeFavorite": "Remover dos favoritos",
     "edit": "Editar filtros e exibição",
     "settings": "Configurações do quadro",
     "delete": "Excluir quadro",
@@ -155,12 +156,7 @@
     "deleted": "Quadro excluído",
     "saved": "Quadro salvo",
     "created": "Quadro criado",
-    "name": "Nome",
     "namePlaceholder": "Lançamento mobile",
-    "workspace": "Workspace",
-    "onlyMe": "Somente eu",
-    "sources": "Equipes e projetos",
-    "wholeTeam": "todos os projetos, inclusive os novos",
     "create": "Criar quadro"
   }
 }

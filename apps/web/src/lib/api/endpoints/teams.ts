@@ -1,7 +1,8 @@
 import type { AnalyticsStats } from '@/lib/api/endpoints/analytics';
 import type { AccessVia, Project } from '@/lib/api/endpoints/projects';
-import { request } from '@/lib/api/core/client';
+import { request, uploadFile } from '@/lib/api/core/client';
 import type { Permissions } from '@/lib/api/endpoints/roles';
+import type { AvatarResponse } from '@/lib/api/endpoints/avatars';
 import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 import {
   memberListQuery,
@@ -17,6 +18,10 @@ export interface Team {
   name: string;
   // The team's segment in the app's paths (/acme/ops/MKT). Null until an owner sets one.
   slug: string | null;
+  // The slug before the last change; its paths lead to the current one.
+  previousSlug: string | null;
+  // The relative URL of its uploaded avatar; null shows its initials.
+  image: string | null;
   // The slug, or the id while there is none: what the paths carry.
   ref: string;
   // Whether the team is reachable over MCP at all, set in its MCP section. Off closes
@@ -47,6 +52,9 @@ export interface Team {
   agentCount: number;
   skillCount: number;
   toolCount: number;
+  // Pages of the team's own Docs, outside its projects. 0 unless the caller owns the team.
+  pageCount: number;
+  privatePageCount: number;
   createdAt: string;
 }
 
@@ -210,6 +218,12 @@ export const updateTeam = (teamId: number, input: { name?: string; slug?: string
 
 export const deleteTeam = (teamId: number) =>
   request<void>(`/teams/${teamId}`, { method: 'DELETE' });
+
+export const uploadTeamAvatar = (teamId: number, file: File) =>
+  uploadFile<AvatarResponse>(`/teams/${teamId}/avatar`, 'POST', file);
+
+export const removeTeamAvatar = (teamId: number) =>
+  request<void>(`/teams/${teamId}/avatar`, { method: 'DELETE' });
 
 export const leaveTeam = (teamId: number) =>
   request<void>(`/teams/${teamId}/leave`, { method: 'POST' });

@@ -1,6 +1,7 @@
-import { request } from '@/lib/api/core/client';
+import { request, uploadFile } from '@/lib/api/core/client';
 import type { SlackApp, SlackAppPatch } from '@/lib/api/endpoints/slack';
 import type { DiscordApp, DiscordAppPatch } from '@/lib/api/endpoints/discord';
+import type { AvatarResponse } from '@/lib/api/endpoints/avatars';
 
 export type WorkspaceRole = 'owner' | 'admin';
 
@@ -10,8 +11,12 @@ export interface WorkspaceSummary {
   name: string;
   // Its segment in web paths: /acme/ops/MKT.
   slug: string;
+  // The slug before the last change; its paths lead to the current one (WorkspaceRoute).
+  previousSlug: string | null;
   role: WorkspaceRole | null;
   color: string | null;
+  // The relative URL of its uploaded avatar; null shows its initial on its colour.
+  image: string | null;
   canCreateTeam: boolean;
   // Its owner has more workspaces than the instance allows one person: nothing in it opens.
   locked: boolean;
@@ -21,18 +26,26 @@ export interface WorkspaceSummary {
 // one of its teams.
 export type TeamCreation = 'owner' | 'managers' | 'members';
 
-// `deletion` says whether the owner may delete it: `work` while a team of it holds a
-// project or an AI agent. `maxConcurrentRuns` is its own run limit, 0 for none, and
-// `maxConcurrentRunsCap` the highest the instance allows it, 0 for no ceiling.
-// `sharingAvailable` is the instance's switch: off, the workspace's own do not apply.
+// Who answers requests to join: the owner, the owner and admins, or the ones picked among them
+// (`answersJoinRequests`).
+export type JoinRequestResponders = 'owner' | 'managers' | 'chosen';
+
+// `deletion` says whether the owner may delete it: `work` while it has an initiative or a
+// team of it holds a project or an AI agent. Its Docs pages, `pageCount` of them, go with it.
+// `maxConcurrentRuns` is its own run limit, 0 for none, and `maxConcurrentRunsCap` the highest
+// the instance allows it, 0 for no ceiling. `sharingAvailable` is the instance's switch: off,
+// the workspace's own do not apply.
 export interface Workspace {
   id: number;
   name: string;
   slug: string;
+  previousSlug: string | null;
   role: WorkspaceRole;
   managerCount: number;
   color: string | null;
+  image: string | null;
   teamCreation: TeamCreation;
+  joinRequestResponders: JoinRequestResponders;
   maxConcurrentRuns: number;
   maxConcurrentRunsCap: number;
   sharingAvailable: boolean;
@@ -40,6 +53,8 @@ export interface Workspace {
   sharingTeamsOnly: boolean;
   sharingTeams: { id: number; name: string; selected: boolean }[];
   deletion: 'allowed' | 'work';
+  pageCount: number;
+  privatePageCount: number;
 }
 
 export interface WorkspacePatch {
@@ -47,6 +62,8 @@ export interface WorkspacePatch {
   slug?: string;
   color?: string | null;
   teamCreation?: TeamCreation;
+  joinRequestResponders?: JoinRequestResponders;
+  joinRequestResponderIds?: string[];
   maxConcurrentRuns?: number;
   sharingEnabled?: boolean;
   sharingTeamsOnly?: boolean;
@@ -62,6 +79,7 @@ export interface WorkspacePerson {
 
 export interface WorkspaceManager extends WorkspacePerson {
   role: WorkspaceRole;
+  answersJoinRequests: boolean;
 }
 
 export const listWorkspaces = () => request<WorkspaceSummary[]>('/workspaces');
@@ -77,6 +95,12 @@ export const updateWorkspace = (workspaceId: number, input: WorkspacePatch) =>
 
 export const deleteWorkspace = (workspaceId: number) =>
   request<void>(`/workspaces/${workspaceId}`, { method: 'DELETE' });
+
+export const uploadWorkspaceAvatar = (workspaceId: number, file: File) =>
+  uploadFile<AvatarResponse>(`/workspaces/${workspaceId}/avatar`, 'POST', file);
+
+export const removeWorkspaceAvatar = (workspaceId: number) =>
+  request<void>(`/workspaces/${workspaceId}/avatar`, { method: 'DELETE' });
 
 export const listWorkspaceManagers = (workspaceId: number) =>
   request<WorkspaceManager[]>(`/workspaces/${workspaceId}/managers`);

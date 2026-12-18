@@ -35,6 +35,7 @@
   "fullscreen": "На весь экран",
   "exitFullscreen": "Выйти из полноэкранного режима",
   "resizePropertiesPanel": "Изменить ширину блока свойств",
+  "resizeIssuePanel": "Изменить ширину панели задачи",
   "resizeTitleColumn": "Изменить ширину колонки названий",
   "today": "Сегодня",
   "openGeneralSettings": "Открыть общие настройки",
@@ -68,7 +69,9 @@
         "toggle": "Показать или скрыть запуски агентов"
       },
       "issue": {
-        "new": "Новая задача"
+        "new": "Новая задача",
+        "next": "Открыть в панели следующую задачу",
+        "prev": "Открыть в панели предыдущую задачу"
       },
       "initiative": {
         "new": "Новая инициатива"
@@ -224,6 +227,10 @@
   "editor": {
     "linkUrl": "URL ссылки",
     "codeBlock": "Блок кода",
+    "diagram": "Диаграмма",
+    "diagramCode": "Код",
+    "diagramView": "Диаграмма",
+    "diagramError": "Не удалось нарисовать диаграмму:",
     "table": "Таблица",
     "tableAddRow": "Добавить строку",
     "tableDeleteRow": "Удалить строку",
@@ -234,18 +241,18 @@
     "insertNamed": "Вставить {name}",
     "noImages": "Изображений пока нет. Загрузите из панели вложений или перетащите прямо в редактор.",
     "image": "Изображение",
-    "linkPreview": "Link preview",
+    "linkPreview": "Предпросмотр ссылки",
     "personCard": "Карточка участника",
     "openIssues": "{count, plural, one {# открытая задача} few {# открытые задачи} many {# открытых задач} other {# открытой задачи}}",
-    "loadingPreview": "Loading preview…",
-    "previewUnavailable": "A preview is not available. Open the link to view this page.",
-    "internalPage": "ItsAPlan page",
-    "internalPreviewUnavailable": "This page is unavailable or you do not have access.",
-    "previewNoteCount": "{count, plural, one {# note} other {# notes}}",
-    "previewCustomField": "Custom field",
-    "previewAllWorkItems": "All work items",
-    "previewUpdated": "Updated {date}",
-    "previewOtherValues": "({count} more)",
+    "loadingPreview": "Загрузка предпросмотра…",
+    "previewUnavailable": "Предпросмотр недоступен. Откройте ссылку, чтобы посмотреть страницу.",
+    "internalPage": "Страница ItsAPlan",
+    "internalPreviewUnavailable": "Страница недоступна, или у вас нет к ней доступа.",
+    "previewNoteCount": "{count, plural, one {# заметка} few {# заметки} many {# заметок} other {# заметки}}",
+    "previewCustomField": "Пользовательское поле",
+    "previewAllWorkItems": "Все задачи",
+    "previewUpdated": "Обновлено {date}",
+    "previewOtherValues": "(ещё {count})",
     "previewLink": "Предпросмотр ссылки",
     "previewLinks": "Предпросмотр ссылок ({count})",
     "previewNamedLink": "Предпросмотр: {name}",
@@ -372,5 +379,23 @@
     "application": "Приложение Discord",
     "applicationHint": "Приложение, которому принадлежит токен бота. Участники видят его название при подключении."
   },
-  "fromHost": "Из {host}"
+  "fromHost": "Из {host}",
+  "findTeam": "Найти команду",
+  "avatar": {
+    "title": "Аватар",
+    "upload": "Загрузить",
+    "change": "Изменить",
+    "uploading": "Загрузка…",
+    "updated": "Аватар обновлён",
+    "removed": "Аватар убран",
+    "tooLarge": "Изображение больше лимита в {mb} МБ",
+    "formats": "PNG, JPEG, GIF, WebP или AVIF.",
+    "maxSize": "До {mb} МБ."
+  },
+  "projectSources": {
+    "title": "Команды и проекты",
+    "wholeTeam": "все проекты, и новые тоже",
+    "onlyMe": "Только я",
+    "workspace": "Воркспейс"
+  }
 }

@@ -142,10 +142,11 @@
     "project": "Proje",
     "projectHint": "Proje anahtarı her işin ön eki olur ve değiştirilemez.",
     "key": "Anahtar",
+    "ownerOnly": "Adı ve açıklamayı yalnızca bir proje sahibi değiştirir.",
     "features": "Özellikler",
     "featuresHint": "Bu projenin gösterdiği bölümler. Birini kapatmak onu gizler ancak içeriğini korur.",
     "featureHints": {
-      "dashboards": "Kayıtlı panolardaki grafikler ve metrikler.",
+      "dashboards": "Kayıtlı gösterge panellerindeki grafikler ve metrikler.",
       "initiatives": "Tek bir çalışma olarak takip edilen iş grupları.",
       "cycles": "İşlerin planlandığı belirli süreli çalışma dilimleri (sprintler).",
       "notes": "Yapışkan notlar için serbest tuvaller.",
@@ -776,6 +777,14 @@
       "issue_type": "İş türleri",
       "initiative": "Girişimler",
       "worklog": "Zaman günlüğü"
+    },
+    "log": {
+      "title": "Günlük",
+      "lines": "{count, plural, one {# satır} other {# satır}}",
+      "warnings": "{count, plural, one {# uyarı} other {# uyarı}}",
+      "errors": "{count, plural, one {# hata} other {# hata}}",
+      "showEarlier": "{count, plural, one {Önceki # satırı göster} other {Önceki # satırı göster}}",
+      "repeated": "{count} kez yazıldı, en son {time}"
     }
   },
   "issueTemplates": {

@@ -412,7 +412,7 @@ export const AGENT_ACTIONS: ToolMeta[] = [
     key: 'move_document',
     group: 'documents',
     label: 'Move documents',
-    description: 'Move a document and its subpages to another project.',
+    description: 'Move a document and its subpages to another project, team or workspace Docs.',
     always: false,
   },
   {
