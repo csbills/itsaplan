@@ -1,6 +1,11 @@
 {
   "title": "Kotak masuk",
   "empty": "Tidak ada notifikasi",
+  "blank": {
+    "title": "Kotak masuk Anda kosong",
+    "text": "Penugasan, sebutan, reaksi, dan perubahan status muncul di sini. Anda juga bisa menerimanya di luar aplikasi.",
+    "settings": "Pengaturan notifikasi"
+  },
   "selectNotification": "Pilih notifikasi",
   "backToList": "Kotak masuk",
   "filter": "Filter",

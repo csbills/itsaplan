@@ -94,6 +94,7 @@
     "descending": "내림차순",
     "emptyColumns": "빈 열",
     "emptyGroups": "빈 그룹",
+    "separateGroups": "그룹 분리",
     "links": "링크",
     "separateCards": "별도 카드로",
     "separateRows": "별도 행으로",
@@ -122,6 +123,5 @@
     "columns": "열",
     "dates": "날짜",
     "properties": "속성"
-  },
-  "layoutCommand": "{layout} 보기"
+  }
 }

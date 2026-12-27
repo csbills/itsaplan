@@ -115,11 +115,11 @@ export function useInitiativeOwnerOptionsQuery(workspaceId: number | null) {
 }
 
 // A project's open initiatives, for filters and charts. Read under work items, so it works
-// for a role without access to the initiatives pages. `include` keeps one listed after it
-// closes.
+// for a role without access to the initiatives pages. `include` keeps the chosen
+// ones listed after they close or leave the project's list.
 export function useInitiativeOptionsQuery(
   projectKey: string | null,
-  params: { search?: string; include?: number } = {},
+  params: { search?: string; include?: number[] } = {},
 ) {
   return useQuery({
     queryKey: qk.initiativeOptions(projectKey ?? '', params),
@@ -284,7 +284,9 @@ export function useDeleteInitiative() {
 export function useInitiativeFeedQuery(id: number | null) {
   return useInfiniteQuery({
     queryKey: qk.initiativeFeed(id ?? 0),
-    queryFn: ({ pageParam }) => listInitiativeFeed(id!, { cursor: pageParam, limit: 25 }),
+    // Comments are read in the Discussion tab.
+    queryFn: ({ pageParam }) =>
+      listInitiativeFeed(id!, { cursor: pageParam, limit: 25, changes: true }),
     initialPageParam: null as FeedCursor | null,
     getNextPageParam: (last) => last.nextCursor,
     enabled: id != null,

@@ -1,6 +1,11 @@
 {
   "title": "Gelen Kutusu",
   "empty": "Bildirim yok",
+  "blank": {
+    "title": "Gelen kutunuz boş",
+    "text": "Atamalar, bahsetmeler, tepkiler ve durum değişiklikleri burada görünür. İstediklerinizi uygulama dışında da alabilirsiniz.",
+    "settings": "Bildirim ayarları"
+  },
   "selectNotification": "Bir bildirim seçin",
   "backToList": "Gelen Kutusu",
   "filter": "Filtrele",

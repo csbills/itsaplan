@@ -455,6 +455,17 @@ describe('import jobs', () => {
       ]);
     });
 
+    it('creates a job for the entire team', async () => {
+      const { api } = await setupOwnerProject();
+
+      const { projectId: _projectId, ...team } = linearBody;
+      const res = await jobs(api).post({ ...team, projectFilter: 'all' as const });
+
+      expect(res.status).toBe(201);
+      const [row] = await db.select().from(importJob).where(eq(importJob.id, res.data!.id));
+      expect(row!.config).toMatchObject({ projectFilter: 'all', projectId: null });
+    });
+
     it.each([
       ['a missing teamKey', { teamKey: undefined }],
       ['an empty apiToken', { apiToken: '' }],
@@ -462,6 +473,7 @@ describe('import jobs', () => {
       ['an unknown projectFilter', { projectFilter: 'some' }],
       ['a project import with no projectId', { projectId: undefined }],
       ['a no-project import with a projectId', { projectFilter: 'none' }],
+      ['an entire-team import with a projectId', { projectFilter: 'all' }],
     ])('rejects %s', async (_case, change) => {
       const { api } = await setupOwnerProject();
       const res = await jobs(api).post({ ...linearBody, ...change } as never);
@@ -649,7 +661,10 @@ describe('import jobs', () => {
       const { api } = await setupOwnerProject();
       const role = await createRole(api, 'MKT', {
         name: 'Importer',
-        permissions: { import_export: { create: true, read: true, edit: true } },
+        permissions: {
+          import_export: { create: true, read: true, edit: true },
+          work_items: { read: true, create: true },
+        },
       });
       const member = await addMember(api, { roleId: role.data!.id });
 
@@ -704,6 +719,17 @@ describe('import jobs', () => {
     it('denies a member whose role lacks the import_export permission', async () => {
       const { api } = await setupOwnerProject();
       const member = await addMember(api);
+      const res = await jobs(member).export.get();
+      expect(res.status).toBe(403);
+    });
+
+    it('denies a member who cannot read work items', async () => {
+      const { api } = await setupOwnerProject();
+      const role = await createRole(api, 'MKT', {
+        name: 'Importer',
+        permissions: { import_export: { read: true, create: true } },
+      });
+      const member = await addMember(api, { roleId: role.data!.id });
       const res = await jobs(member).export.get();
       expect(res.status).toBe(403);
     });

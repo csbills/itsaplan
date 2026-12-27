@@ -6,11 +6,14 @@
   "member": "Mitglied",
   "owner": "Inhaber",
   "delete": "Löschen",
+  "open": "Öffnen",
   "more": "Mehr",
   "back": "Zurück",
   "save": "Speichern",
   "saving": "Wird gespeichert…",
   "close": "Schließen",
+  "previous": "Vorherige",
+  "next": "Nächste",
   "name": "Name",
   "edit": "Bearbeiten",
   "language": "Sprache",
@@ -26,15 +29,21 @@
     "medium": "Mittel",
     "low": "Niedrig"
   },
+  "delegate": {
+    "tooltip": "Delegiert an {name}",
+    "working": "{name} arbeitet gerade daran"
+  },
   "add": "Hinzufügen",
   "showMore": "Mehr anzeigen",
   "archived": "Archiviert",
   "clear": "Leeren",
+  "clearAll": "Alle leeren",
   "noLabels": "Keine Labels.",
   "enabled": "Aktiviert",
   "fullscreen": "Vollbild",
   "exitFullscreen": "Vollbild beenden",
   "resizePropertiesPanel": "Eigenschaftenpanel anpassen",
+  "resizeSidePanel": "Breite der Seitenleiste ändern",
   "resizeIssuePanel": "Größe des Vorgangspanels anpassen",
   "resizeTitleColumn": "Titelspalte anpassen",
   "today": "Heute",
@@ -66,7 +75,7 @@
         "stop": "Antwort des Agenten stoppen"
       },
       "runs": {
-        "toggle": "Agentenläufe ein- oder ausblenden"
+        "toggle": "Agentensitzungen ein- oder ausblenden"
       },
       "issue": {
         "new": "Neuer Vorgang",
@@ -77,7 +86,7 @@
         "new": "Neue Initiative"
       },
       "view": {
-        "kanban": "Board-Ansicht",
+        "kanban": "Kanban-Ansicht",
         "table": "Tabellenansicht",
         "timeline": "Zeitleistenansicht",
         "calendar": "Kalenderansicht"
@@ -135,6 +144,11 @@
     "importFailed": "Import fehlgeschlagen.",
     "importConfirmed": "{count, plural, one {# Vorgang erstellt} other {# Vorgänge erstellt}}",
     "importSkippedRow": "Zeile {row} übersprungen: {reason}",
+    "importSkipReasons": {
+      "emptyTitle": "Der Titel ist leer",
+      "duplicateTitle": "Ein Vorgang mit diesem Titel existiert bereits",
+      "invalidDate": "„{value}“ ist kein gültiges Datum"
+    },
     "contextSize": "Unterhaltungskontext: {count, plural, one {# Token} other {# Tokens}}",
     "contextUnavailable": "Die Kontextgröße ist für diesen Agenten nicht verfügbar"
   },
@@ -148,16 +162,21 @@
     "fullDetails": "Vollständige Vorgangsdetails",
     "fullDetailsHint": "Zuständige, Labels, benutzerdefinierte Felder und Aktivität.",
     "includeSubpages": "Unterseiten einschließen",
-    "includeIssues": "Verknüpfte Vorgänge anzeigen",
     "throughDocuments": "Öffentlich über geteilte Dokumente",
     "throughDocumentsHint": "Diese geteilten Seiten nennen diesen Vorgang und zeigen verknüpfte Vorgänge an, daher ist er über ihre Links lesbar.",
-    "overviewTitle": "Öffentlich",
-    "overviewDescription": "Alles in diesem Projekt, was Personen mit dem Link lesen können, und wann die einzelnen Links ungültig werden.",
-    "overviewEmpty": "In diesem Projekt ist nichts öffentlich geteilt.",
+    "overviewDescription": "Was in diesem Projekt alle lesen können, die einen Link haben.",
+    "overviewEmptyTitle": "Noch keine öffentlichen Links",
+    "overviewEmptyDescription": "Zeigen Sie einen Vorgang, ein Dokument oder eine Ansicht jemandem ohne Konto, etwa einem Kunden. Den Link erstellen Sie direkt im Vorgang, im Dokument oder in der Ansicht.",
+    "overviewOffTitle": "Öffentliche Links sind deaktiviert",
+    "overviewOffDescription": "Der Workspace-Inhaber kann sie in den Workspace-Einstellungen aktivieren.",
     "overviewClosed": "Öffentliche Links sind für dieses Projekt deaktiviert. Diese Links öffnen sich erst, wenn sie wieder aktiviert sind. Sie können sie trotzdem widerrufen.",
-    "overviewDocuments": "Dokumente",
-    "overviewIssues": "Vorgänge",
-    "overviewViews": "Ansichten",
+    "overviewType": "Typ",
+    "overviewDocument": "Dokument",
+    "overviewIssue": "Vorgang",
+    "overviewView": "Ansicht",
+    "overviewAlsoShows": "Zeigt auch",
+    "overviewSubpages": "Unterseiten",
+    "overviewLinkedIssues": "Verknüpfte Vorgänge",
     "revokeAll": "Alle Links widerrufen",
     "revokeAllTitle": "Alle öffentlichen Links widerrufen?",
     "revokeAllHint": "Alle öffentlichen Links in diesem Projekt, die Sie ändern dürfen, werden sofort ungültig. Beim erneuten Teilen entstehen neue Links.",
@@ -397,5 +416,10 @@
     "wholeTeam": "alle Projekte, auch neue",
     "onlyMe": "Nur ich",
     "workspace": "Workspace"
+  },
+  "loadFailed": {
+    "title": "Die Daten konnten nicht geladen werden",
+    "hint": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "retry": "Erneut versuchen"
   }
 }

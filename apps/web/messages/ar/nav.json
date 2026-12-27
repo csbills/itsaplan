@@ -2,6 +2,8 @@
   "home": "الرئيسية",
   "inbox": "صندوق الوارد",
   "allInbox": "كل صناديق الوارد",
+  "allRequests": "كل الطلبات",
+  "discussions": "النقاشات",
   "dashboards": "لوحات المعلومات",
   "workItems": "عناصر العمل (work items)",
   "initiatives": "المبادرات (initiatives)",
@@ -54,12 +56,22 @@
   "noProjects": "لا توجد مشاريع بعد",
   "newTeam": "فريق جديد",
   "manageTeams": "إدارة الفرق",
+  "teamHint": "يجمع الفريق الأشخاص والمشاريع التي يعملون عليها.",
+  "projectHint": "يجمع المشروع المهام والدورات والمبادرات والمستندات والملاحظات الخاصة بمنتج واحد أو هدف واحد.",
+  "firstTeam": {
+    "title": "ابدأ بفريقك الأول",
+    "memberTitle": "لست في أي فريق بعد"
+  },
+  "firstProject": {
+    "title": "أضف المشروع الأول",
+    "memberTitle": "لست في أي مشروع من مشاريع هذا الفريق بعد"
+  },
   "role": "الدور: {role}",
   "search": "ابحث أو نفّذ أمرًا…",
   "searchHint": "ابحث أو نفّذ أمرًا ({key})",
   "newIssueHint": "مهمة جديدة ({key})",
-  "agentsPanel": "محادثة الذكاء الاصطناعي وتشغيلات الوكلاء",
-  "runningRuns": "{count, plural, zero {# تشغيل} one {تشغيل واحد} two {تشغيلان} few {# تشغيلات} many {# تشغيلًا} other {# تشغيل}} قيد العمل",
+  "agentsPanel": "محادثة الذكاء الاصطناعي وجلسات الوكلاء",
+  "runningRuns": "{count, plural, zero {# جلسة} one {جلسة واحدة} two {جلستان} few {# جلسات} many {# جلسة} other {# جلسة}} قيد العمل",
   "sections": "الأقسام",
   "groups": {
     "project": "المشروع",
@@ -95,7 +107,8 @@
   },
   "boards": "اللوحات",
   "acrossProjects": "عبر المشاريع",
-  "runningNow": "قيد التشغيل الآن",
+  "agentRuns": "جلسات الوكلاء",
+  "allRuns": "كل الجلسات",
   "agents": "الوكلاء",
   "findProject": "ابحث عن مشروع",
   "resizeSidebar": "اسحب لتغيير العرض، وانقر نقرًا مزدوجًا للاستعادة",

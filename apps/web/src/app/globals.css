@@ -149,11 +149,13 @@
   --overlay-shadow: 0 12px 28px -8px rgb(0 0 0 / 0.18), 0 4px 10px -4px rgb(0 0 0 / 0.1);
   --pinned-column-shadow: 0 0 18px 2px rgb(0 0 0 / 0.16);
   /* A panel on a side edge casts to the side, so the glow has no offset. */
-  --side-panel-shadow: 0 0 28px 6px rgb(0 0 0 / 0.16);
-  --modal-shadow: 0 32px 64px -16px rgb(0 0 0 / 0.28), 0 12px 24px -12px rgb(0 0 0 / 0.16);
+  --side-panel-shadow: 0 0 0 1px rgb(0 0 0 / 0.05), 0 0 32px 2px rgb(0 0 0 / 0.12);
+  --edge-shadow: inset 0 8px 8px -8px rgb(0 0 0 / 0.14), inset 0 -8px 8px -8px rgb(0 0 0 / 0.14);
+  --modal-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.06), 0 0 24px rgb(0 0 0 / 0.08), 0 32px 72px -12px rgb(0 0 0 / 0.32),
+    0 12px 28px -10px rgb(0 0 0 / 0.18);
   /* A card on the page, such as a pinned page on the Docs home. */
   --tile-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 16px -10px rgb(0 0 0 / 0.14);
-  --tile-shadow-hover: 0 2px 4px rgb(0 0 0 / 0.05), 0 16px 32px -14px rgb(0 0 0 / 0.22);
 }
 
 .dark {
@@ -206,10 +208,12 @@
   --kanban-card-selected: oklch(0.31 0.07 266);
   --overlay-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.7), 0 6px 16px -6px rgb(0 0 0 / 0.55);
   --pinned-column-shadow: 0 0 20px 4px rgb(0 0 0 / 0.6);
-  --side-panel-shadow: 0 0 28px 8px rgb(0 0 0 / 0.65);
-  --modal-shadow: 0 40px 80px -20px rgb(0 0 0 / 0.85), 0 16px 32px -16px rgb(0 0 0 / 0.7);
+  --side-panel-shadow: 0 0 0 1px rgb(0 0 0 / 0.6), 0 0 32px 4px rgb(0 0 0 / 0.5);
+  --edge-shadow: inset 0 8px 8px -8px rgb(0 0 0 / 0.6), inset 0 -8px 8px -8px rgb(0 0 0 / 0.6);
+  --modal-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(0 0 0 / 0.7), 0 0 40px rgb(0 0 0 / 0.55),
+    0 40px 96px -16px rgb(0 0 0 / 0.9);
   --tile-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 8px 20px -12px rgb(0 0 0 / 0.6);
-  --tile-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 18px 36px -14px rgb(0 0 0 / 0.75);
 }
 
 /* The palettes a user can pick besides the default, in light and dark. They override
@@ -1428,11 +1432,22 @@
   height: 15rem;
 }
 
+/* A soft cast along the top and bottom of the window, over every layer but toasts. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  box-shadow: var(--edge-shadow);
+}
+
 /* Dialogs and sheets cover a far larger area, so they carry a wider, deeper cast
-   than a menu. */
+   than a menu. The cast marks their edge, so they have no border. */
 [data-slot='dialog-content'],
 [data-slot='sheet-content'] {
   box-shadow: var(--modal-shadow);
+  border-width: 0;
 }
 
 /* The composer's own box casts the shadow, not the row around it. Set here because
@@ -1891,6 +1906,14 @@ span.issue-ref {
   right: auto;
   inset-inline-end: calc(var(--spacing) * 4);
 }
+[dir='rtl'] [data-slot='table-head'].text-left {
+  text-align: start;
+}
+@media (width >= 40rem) {
+  [dir='rtl'] [data-slot='dialog-header'].sm\:text-left {
+    text-align: start;
+  }
+}
 /* `translate-x` has no logical form, so the checked position is mirrored
    explicitly: the thumb travels towards the end of the track either way. */
 [dir='rtl'] [data-slot='switch-thumb'][data-state='checked'] {
@@ -1914,8 +1937,30 @@ span.issue-ref {
     margin-right: calc(var(--spacing) * 2);
   }
 }
+/* A sidebar row's action and badge sit at the row's end, and the row keeps room there. */
+[dir='rtl'] [data-slot='sidebar-menu-action'],
+[dir='rtl'] [data-slot='sidebar-menu-badge'] {
+  right: auto;
+  inset-inline-end: var(--spacing);
+}
+[dir='rtl']
+  [data-slot='sidebar-menu-item']:has([data-slot='sidebar-menu-action'])
+  > [data-slot='sidebar-menu-button'] {
+  padding-inline: calc(var(--spacing) * 2) calc(var(--spacing) * 8);
+}
 /* The trigger icon shows a panel against the edge the sidebar sits on. */
 [dir='rtl'] [data-slot='sidebar-trigger'] svg {
+  rotate: 180deg;
+}
+/* A menu row's shortcut and submenu arrow sit at the row's end, set with `ml-auto`. */
+[dir='rtl'] [data-slot='dropdown-menu-shortcut'],
+[dir='rtl'] [data-slot='context-menu-shortcut'] {
+  margin-inline: auto 0;
+  padding-inline: calc(var(--spacing) * 4) 0;
+}
+[dir='rtl'] [data-slot='dropdown-menu-sub-trigger'] > svg:last-child,
+[dir='rtl'] [data-slot='context-menu-sub-trigger'] > svg:last-child {
+  margin-inline: auto 0;
   rotate: 180deg;
 }
 
@@ -2134,6 +2179,22 @@ span.issue-ref {
   }
 }
 
+/* Set on a delegate's avatar while its agent works on the issue. */
+@utility agent-working {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+  animation: agent-working 1.6s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes agent-working {
+  50% {
+    outline-color: color-mix(in srgb, var(--primary) 20%, transparent);
+  }
+}
+
 /* Set on the grid item of a dashboard widget just added (WidgetGrid). */
 @utility widget-flash {
   outline: 2px solid transparent;
@@ -2164,6 +2225,68 @@ span.issue-ref {
   text-decoration: none;
   font-size: 0.9em;
   font-weight: 500;
+}
+
+/* A comparison of two versions of a page (DocumentChangesView). The bar and the tint of a changed
+   block sit in the margin, so its text keeps the line of the text around it. A table is drawn
+   inside a .tableWrapper, which takes the block's place here. */
+.doc-ins {
+  --diff-color: oklch(0.6 0.17 150);
+  background: color-mix(in srgb, var(--diff-color) 20%, transparent);
+  border-radius: 2px;
+  text-decoration: none;
+}
+.doc-del {
+  --diff-color: var(--destructive);
+  background: color-mix(in srgb, var(--diff-color) 16%, transparent);
+  border-radius: 2px;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--diff-color) 70%, transparent);
+}
+.md-content :is([data-diff='added'], .tableWrapper:has(> [data-diff='added'])) {
+  --diff-color: oklch(0.6 0.17 150);
+}
+.md-content :is([data-diff='removed'], .tableWrapper:has(> [data-diff='removed'])) {
+  --diff-color: var(--destructive);
+}
+.md-content [data-diff='removed'] {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+.document-prose .md-content > :is([data-diff], .tableWrapper:has(> [data-diff])) {
+  position: relative;
+  margin-inline: -0.875rem;
+  padding-inline: 0.875rem;
+  border-radius: 4px;
+  scroll-margin-block: 6rem 2rem;
+}
+.document-prose .md-content > :is([data-diff], .tableWrapper:has(> [data-diff]))::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--diff-color, color-mix(in srgb, var(--foreground) 30%, transparent));
+}
+.md-content :is(li, tr, td, th)[data-diff='added'],
+.md-content :is(li, tr, td, th)[data-diff='removed'],
+.md-content
+  > :is(
+    [data-diff='added'],
+    [data-diff='removed'],
+    .tableWrapper:has(> :is([data-diff='added'], [data-diff='removed']))
+  ) {
+  background: color-mix(in srgb, var(--diff-color) 8%, transparent);
+}
+.md-content img[data-diff] {
+  outline: 3px solid var(--diff-color);
+  outline-offset: 2px;
+}
+/* The change the arrows of the comparison stopped at. */
+.md-content [data-diff-current] {
+  outline: 2px solid color-mix(in srgb, var(--diff-color, var(--foreground)) 55%, transparent);
+  outline-offset: 3px;
 }
 
 /* The body of a Docs page, in the editor and on the public page: reading type for a

@@ -94,6 +94,7 @@
     "descending": "تنازلي",
     "emptyColumns": "الأعمدة الفارغة",
     "emptyGroups": "المجموعات الفارغة",
+    "separateGroups": "مجموعات منفصلة",
     "links": "الروابط",
     "separateCards": "كبطاقات منفصلة",
     "separateRows": "كصفوف منفصلة",
@@ -122,6 +123,5 @@
     "columns": "الأعمدة",
     "dates": "التواريخ",
     "properties": "الخصائص"
-  },
-  "layoutCommand": "تخطيط {layout}"
+  }
 }

@@ -15,10 +15,12 @@ import type {
   CanonicalComment,
   CanonicalCustomField,
   CanonicalCycle,
+  CanonicalInitiative,
   CanonicalIssue,
   CanonicalLabel,
   CanonicalRelation,
   CanonicalState,
+  CanonicalStatusStretch,
 } from './canonical';
 import {
   extractLinearUploads,
@@ -28,14 +30,18 @@ import {
   mapLinearCycles,
   mapLinearIssue,
   mapLinearLabels,
+  mapLinearProject,
   mapLinearRelations,
   mapLinearStates,
+  mapLinearStatusHistory,
   parentOutsideScope,
   type LinearCommentNode,
   type LinearConnection,
   type LinearCycleNode,
+  type LinearHistoryNode,
   type LinearIssueNode,
   type LinearLabelNode,
+  type LinearProjectNode,
   type LinearRelationNode,
   type LinearScope,
   type LinearStateNode,
@@ -60,6 +66,7 @@ const MAX_RATE_LIMIT_WAIT_MS = 3_600_000;
 const ISSUE_FIELDS = `
   id identifier number title description priority dueDate createdAt updatedAt trashed
   state { id }
+  project { id }
   assignee { email }
   cycle { id }
   parent { id identifier team { id } project { id } }
@@ -92,6 +99,20 @@ const CYCLES_QUERY = `query Cycles($teamId: String!, $after: String) {
   team(id: $teamId) {
     connection: cycles(first: ${PAGE_SIZE}, after: $after, includeArchived: true) {
       nodes { id number name startsAt endsAt description }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}`;
+
+const PROJECTS_QUERY = `query Projects($teamId: String!, $after: String) {
+  team(id: $teamId) {
+    connection: projects(first: ${PAGE_SIZE}, after: $after, includeArchived: true) {
+      nodes {
+        id name description content
+        status { type }
+        lead { email }
+        startDate targetDate createdAt updatedAt
+      }
       pageInfo { hasNextPage endCursor }
     }
   }
@@ -141,6 +162,16 @@ const COMMENTS_QUERY = `query Comments($id: String!, $after: String) {
         botActor { name }
         externalUser { name }
       }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}`;
+
+// Every entry of an issue's history, not only its state changes: Linear cannot filter them.
+const HISTORY_QUERY = `query History($id: String!, $after: String) {
+  issue(id: $id) {
+    connection: history(first: ${PAGE_SIZE}, after: $after) {
+      nodes { createdAt fromState { id } toState { id } }
       pageInfo { hasNextPage endCursor }
     }
   }
@@ -215,7 +246,7 @@ export class LinearReader implements SourceReader {
     }
   }
 
-  // The project the job reads, or the team for its issues with no project.
+  // The project the job reads, or the team for all its issues or those with no project.
   async describeSource(): Promise<SourceProject> {
     if (this.scope.projectFilter === 'project') {
       const { project } = await this.graphql<{ project: { name: string; url: string } }>(
@@ -265,11 +296,28 @@ export class LinearReader implements SourceReader {
     return [];
   }
 
+  // Each Linear project of the job's scope becomes an initiative.
+  async listInitiatives(): Promise<CanonicalInitiative[]> {
+    if (this.scope.projectFilter === 'none') return [];
+    const nodes = await this.paginate<LinearProjectNode, TeamConnectionData<LinearProjectNode>>(
+      PROJECTS_QUERY,
+      { teamId: this.scope.teamId },
+      (data) => data.team.connection,
+    );
+    const kept =
+      this.scope.projectFilter === 'all'
+        ? nodes
+        : nodes.filter((node) => node.id === this.scope.projectId);
+    return kept.map(mapLinearProject);
+  }
+
   async listIssues(cursor: string | null): Promise<Page<CanonicalIssue>> {
-    const project =
-      this.scope.projectFilter === 'none' ? { null: true } : { id: { eq: this.scope.projectId } };
+    const filter: Record<string, unknown> = { team: { id: { eq: this.scope.teamId } } };
+    if (this.scope.projectFilter === 'none') filter.project = { null: true };
+    if (this.scope.projectFilter === 'project')
+      filter.project = { id: { eq: this.scope.projectId } };
     const data = await this.graphql<ConnectionData<LinearIssueNode>>(ISSUES_QUERY, {
-      filter: { team: { id: { eq: this.scope.teamId } }, project },
+      filter,
       after: cursor,
     });
     // includeArchived also returns issues in Linear's trash, which are deleted there.
@@ -303,6 +351,18 @@ export class LinearReader implements SourceReader {
 
   async listIssueComments(issueSourceId: string): Promise<CanonicalComment[]> {
     return mapLinearComments(await this.commentNodesOf(issueSourceId));
+  }
+
+  async listIssueStatusHistory(issueSourceId: string): Promise<CanonicalStatusStretch[]> {
+    const [issue, nodes] = await Promise.all([
+      this.issueNode(issueSourceId),
+      this.paginate<LinearHistoryNode, IssueConnectionData<LinearHistoryNode>>(
+        HISTORY_QUERY,
+        { id: issueSourceId },
+        (data) => data.issue.connection,
+      ),
+    ]);
+    return mapLinearStatusHistory(issue.createdAt, nodes);
   }
 
   async listIssueAttachments(issueSourceId: string): Promise<CanonicalAttachment[]> {

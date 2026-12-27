@@ -11,7 +11,9 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useProjectsQuery } from '@/services/projects.service';
 import InboxToolbar from './InboxToolbar';
 import InboxList from './InboxList';
+import LoadFailed from '@/components/common/page/LoadFailed';
 import InboxDetailPane from './InboxDetailPane';
+import InboxEmpty from './InboxEmpty';
 import { useInboxFilters } from '../hooks/useInboxFilters';
 import { useLinkedNotification } from '../hooks/useLinkedNotification';
 import {
@@ -53,6 +55,20 @@ export default function InboxView({
   const deleteNotifications = useDeleteNotifications(scope);
 
   const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
+  const noItems = query.isSuccess && items.length === 0 && selected == null;
+  const narrowed =
+    filters.types != null ||
+    filters.includeRead === false ||
+    (all && scope != null && !('workspaceId' in scope));
+  // The list and its toolbar go away only when no setting of theirs would bring a notification
+  // back: not while a filter or a picked team narrows the list, nor while it hides snoozed ones.
+  const snoozedQuery = useNotificationsQuery(
+    noItems && !narrowed && !filters.includeSnoozed ? scope : null,
+    { includeSnoozed: true },
+  );
+  const hasSnoozed = (snoozedQuery.data?.pages[0]?.items.length ?? 0) > 0;
+  const isLoading = query.isLoading || snoozedQuery.isLoading;
+  const empty = noItems && !narrowed && !isLoading && !snoozedQuery.isError && !hasSnoozed;
 
   // The unread count refreshes itself through useInboxUnread; this covers the list and an open
   // request to join, which another responder may answer.
@@ -82,6 +98,13 @@ export default function InboxView({
     deleteOne.mutate(n.id);
   };
 
+  if (empty)
+    return (
+      <div className="flex h-full min-h-0">
+        <InboxEmpty />
+      </div>
+    );
+
   return (
     <div className="flex h-full min-h-0">
       <div
@@ -101,26 +124,32 @@ export default function InboxView({
             await deleteNotifications.mutateAsync({ scope: 'completed', filters });
           }}
         />
-        <InboxList
-          items={items}
-          paths={across?.paths ?? null}
-          isLoading={query.isLoading}
-          selectedId={selected?.id ?? null}
-          onSelect={onSelect}
-          onToggleRead={(n, read) => setRead({ id: n.id, read })}
-          onSnooze={(n, until) => snooze.mutate({ id: n.id, until })}
-          onDelete={onDelete}
-          hasNextPage={query.hasNextPage}
-          isFetchingNextPage={query.isFetchingNextPage}
-          onLoadMore={() => query.fetchNextPage()}
-        />
+        {query.isLoadingError ? (
+          <LoadFailed onRetry={() => void query.refetch()} />
+        ) : (
+          <InboxList
+            items={items}
+            paths={across?.paths ?? null}
+            isLoading={isLoading}
+            selectedId={selected?.id ?? null}
+            onSelect={onSelect}
+            onToggleRead={(n, read) => setRead({ id: n.id, read })}
+            onSnooze={(n, until) => snooze.mutate({ id: n.id, until })}
+            onDelete={onDelete}
+            hasNextPage={query.hasNextPage}
+            isFetchingNextPage={query.isFetchingNextPage}
+            onLoadMore={() => query.fetchNextPage()}
+          />
+        )}
       </div>
 
-      <InboxDetailPane
-        notification={selected}
-        isMobile={isMobile}
-        onClose={() => setSelected(null)}
-      />
+      {!noItems && (
+        <InboxDetailPane
+          notification={selected}
+          isMobile={isMobile}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </div>
   );
 }

@@ -10,8 +10,7 @@ import ResizeGrip from '@/components/common/ResizeGrip';
 import { useIssueDetail } from '../../hooks/useIssueDetail';
 import { usePersistedOpen, usePersistedOpenGroups } from '@/hooks/usePersistedOpen';
 import { useFilePaste } from '../../hooks/useFilePaste';
-import { fieldSaveKey } from '../../utils/fieldValues';
-import { useEditorKey } from '../../hooks/useEditorKey';
+import { fieldSaveKey } from '@/utils/fieldValues';
 import { useIssueImages } from '../../hooks/useIssueImages';
 import IssueAddBar, { type IssueAddTarget } from './IssueAddBar';
 import IssueDetailSections from './IssueDetailSections';
@@ -22,10 +21,10 @@ import LastCommentBubble from './LastCommentBubble';
 import IssueDetailSkeleton from './IssueDetailSkeleton';
 import IssueStatusTimeline from './IssueStatusTimeline';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
-import IssueCustomFieldBody from '../fields/IssueCustomFieldBody';
+import IssueCustomFieldBody from '@/components/common/fields/IssueCustomFieldBody';
 import IssueProperties from './IssueProperties';
 import IssuePanelProperties from './IssuePanelProperties';
-import IssueQuickProperties from './IssueQuickProperties';
+import IssueQuickProperties from '@/components/common/issue-properties/IssueQuickProperties';
 import IssueActionsBar from '../actions/IssueActionsBar';
 import {
   PROPERTIES_MAX_W,
@@ -82,6 +81,8 @@ export default function IssueDetailContent({
     attachFiles,
     uploadFile,
     imageAttachments,
+    editorKey,
+    descriptionSaved,
     setDescEditor,
     activityView,
   } = useIssueDetail(project, issueId, onIssueLoaded);
@@ -109,7 +110,6 @@ export default function IssueDetailContent({
     PROPERTIES_MIN_W,
     PROPERTIES_MAX_W,
   );
-  const descKey = useEditorKey(issue?.description);
   const textMentions: MentionSource = {
     projectKey: project.project.ref,
     on: 'issue',
@@ -146,10 +146,13 @@ export default function IssueDetailContent({
             defaultValue={issue.title}
             key={`title-${issue.title}`}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (e.key === 'Enter') {
                 e.preventDefault();
                 e.currentTarget.blur();
               }
+              // The Escape that leaves the field also blurs it, which saves what it holds.
+              if (e.key === 'Escape') e.currentTarget.value = issue.title;
             }}
             onBlur={(e) => {
               const next = e.target.value.replace(/\s+/g, ' ').trim();
@@ -178,7 +181,7 @@ export default function IssueDetailContent({
           className="issue-description mt-4"
           placeholder={tEditor('descriptionPlaceholder')}
           defaultValue={issue.description}
-          key={`desc-${issue.id}-${descKey.key}`}
+          key={editorKey}
           editable={canEdit}
           onReady={setDescEditor}
           uploadFile={uploadFile}
@@ -187,7 +190,7 @@ export default function IssueDetailContent({
           imageActions={images.actions}
           onBlur={(md) => {
             if (md === issue.description) return;
-            descKey.saved(md);
+            descriptionSaved(md);
             patch({ description: md });
           }}
         />

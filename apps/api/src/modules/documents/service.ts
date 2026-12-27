@@ -25,6 +25,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lte,
   notExists,
   notInArray,
   or,
@@ -44,7 +45,7 @@ import {
   isSafeDocumentImageSource,
   isSafeLinkHref,
 } from '@repo/editor';
-import { HttpError, iso, likePattern, shareLive, withoutNul } from '#shared/lib';
+import { HttpError, iso, likePattern, shareLive, storable } from '#shared/lib';
 import { documentMentionHandles, fanOutTextMentions } from './mentions';
 import {
   applyAccessToSubpages,
@@ -438,7 +439,7 @@ export async function listDocuments(
   options: { q?: string; archived?: boolean } = {},
 ): Promise<DocumentSummaryRow[]> {
   if (spaces.length === 0) return [];
-  const term = withoutNul(options.q?.trim());
+  const term = storable(options.q?.trim());
   const conditions = [
     inSpaces(spaces),
     documentVisibleTo(userId),
@@ -474,9 +475,9 @@ export async function listDocuments(
 const HOME_UPDATED_LIMIT = 8;
 
 // What the Docs of a workspace's Home show before a space's tree is opened: the pinned pages
-// with the pages right under them, the pages the user opened (openedIds), the pages of all the
-// spaces updated last, and every page above them, so each one shows where it sits. One query per
-// level of the tree.
+// with the pages right under them, the pages the user opened (openedIds), the pages of each space
+// updated last, and every page above them, so each one shows where it sits. A space's own home
+// reads the same answer, so its pages count apart from those of the other spaces.
 export async function listHomeDocuments(
   spaces: DocumentSpace[],
   userId: string,
@@ -484,13 +485,18 @@ export async function listHomeDocuments(
 ): Promise<DocumentSummaryRow[]> {
   if (spaces.length === 0) return [];
   const live = and(inSpaces(spaces), documentVisibleTo(userId), isNull(projectDocument.archivedAt));
+  const ranked = db
+    .select({
+      id: projectDocument.id,
+      rank: sql<number>`row_number() over (partition by ${projectDocument.teamId}, ${projectDocument.projectId} order by ${projectDocument.updatedAt} desc, ${projectDocument.id} desc)`.as(
+        'rank',
+      ),
+    })
+    .from(projectDocument)
+    .where(live)
+    .as('ranked');
   const [updated, favorites, pinnedPages] = await Promise.all([
-    db
-      .select({ id: projectDocument.id })
-      .from(projectDocument)
-      .where(live)
-      .orderBy(desc(projectDocument.updatedAt), desc(projectDocument.id))
-      .limit(HOME_UPDATED_LIMIT),
+    db.select({ id: ranked.id }).from(ranked).where(lte(ranked.rank, HOME_UPDATED_LIMIT)),
     favoriteIdsIn(spaces, userId),
     db
       .select({ id: projectDocument.id })
@@ -602,7 +608,7 @@ export async function spacesWithPages(
     .where(and(inSpaces(spaces), documentVisibleTo(userId), isNull(projectDocument.archivedAt)));
 }
 
-async function selectDocument(
+export async function selectDocument(
   executor: Executor,
   space: DocumentSpace,
   documentId: number,
@@ -719,7 +725,7 @@ export async function assertDocumentAssetUploadTarget(
 
 // A new file of a page passes the instance's file rules and its space's quota: a project's own, or
 // the one the files of a team space or of the workspace space share.
-async function assertDocumentUploadAllowed(
+export async function assertDocumentUploadAllowed(
   space: DocumentSpace,
   size: number,
   contentType: string,
@@ -762,6 +768,7 @@ export function documentObjectKey(
 }
 
 export async function storeDocumentAsset(input: {
+  publicId?: string;
   space: DocumentSpace;
   documentId: number;
   userId: string;
@@ -769,12 +776,13 @@ export async function storeDocumentAsset(input: {
   contentType: string;
   bytes: Buffer;
 }): Promise<DocumentAssetRow> {
-  const { space, documentId, userId, filename, contentType, bytes } = input;
+  const { publicId, space, documentId, userId, filename, contentType, bytes } = input;
   await assertDocumentUploadAllowed(space, bytes.length, contentType);
   const key = documentObjectKey(space, documentId, filename);
   await storeAttachmentObject(key, bytes, contentType);
   try {
     const asset = await createDocumentAsset({
+      publicId,
       space,
       documentId,
       userId,
@@ -792,6 +800,7 @@ export async function storeDocumentAsset(input: {
 }
 
 async function createDocumentAsset(input: {
+  publicId?: string;
   space: DocumentSpace;
   documentId: number;
   userId: string;
@@ -817,6 +826,7 @@ async function createDocumentAsset(input: {
     const [row] = await tx
       .insert(documentAsset)
       .values({
+        ...(input.publicId ? { publicId: input.publicId } : {}),
         documentId: input.documentId,
         uploadedByUserId: input.userId,
         s3Key: input.s3Key,
@@ -827,6 +837,15 @@ async function createDocumentAsset(input: {
       .returning();
     return mapAsset(row);
   });
+}
+
+export async function hasDocumentAssetPublicId(publicId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: documentAsset.id })
+    .from(documentAsset)
+    .where(eq(documentAsset.publicId, publicId))
+    .limit(1);
+  return Boolean(row);
 }
 
 export async function getDocumentAsset(
@@ -1213,6 +1232,17 @@ function assertActive(row: { archivedAt: Date | null }): void {
 function assertUnlocked(row: { isLocked: boolean }): void {
   if (row.isLocked) {
     throw new HttpError(409, 'Unlock this document before changing it.');
+  }
+}
+
+export function assertDeletable(
+  row: { version: number; isLocked: boolean; archivedAt: Date | null },
+  expected: number,
+): void {
+  assertExpectedVersion(row, expected);
+  assertUnlocked(row);
+  if (row.archivedAt === null) {
+    throw new HttpError(409, 'Archive this document before deleting it.');
   }
 }
 
@@ -1709,6 +1739,8 @@ export async function setDocumentAccess(
   // page has none.
   memberIds?: string[],
 ): Promise<DocumentRow | null> {
+  // Read before the transaction: inside it, a pool query can wait forever for a connection.
+  const grantable = isPrivate && memberIds?.length ? await spaceShareCandidateIds(space) : [];
   return db.transaction(async (tx) => {
     // Lock the owner before the page can become private. Account deletion then
     // either sees and removes the committed private row, or finishes first and
@@ -1729,7 +1761,7 @@ export async function setDocumentAccess(
     const shared = await memberIdsOf(tx, documentId);
     let members: string[] | undefined;
     if (!isPrivate) members = [];
-    else if (memberIds) members = await sharedMemberIds(space, userId, memberIds, shared);
+    else if (memberIds) members = sharedMemberIds(grantable, userId, memberIds, shared);
     const sameMembers =
       members === undefined ||
       (members.length === shared.length && members.every((id) => shared.includes(id)));
@@ -1952,12 +1984,14 @@ export async function moveDocumentToSpace(input: {
   previousSiblingId: number | null;
   nextSiblingId: number | null;
   version: number;
-}): Promise<{ document: DocumentRow; canceledRunIds: number[] } | null> {
+}): Promise<{ document: DocumentRow; movedIds: number[]; canceledRunIds: number[] } | null> {
   const { space, target, documentId, userId } = input;
   if (sameSpace(space, target)) throw new HttpError(400, 'The document is already in this space');
   if (space.workspaceId !== target.workspaceId) {
     throw new HttpError(400, 'A document can only move within its workspace');
   }
+  // Read before the transaction: inside it, a pool query can wait forever for a connection.
+  const readers = await spaceShareCandidateIds(target);
   return db.transaction(async (tx) => {
     const visible = await selectDocument(tx, space, documentId, userId);
     if (!visible) return null;
@@ -2019,7 +2053,6 @@ export async function moveDocumentToSpace(input: {
           notInArray(projectDocumentIssue.issueId, linkableIssueIds(target)),
         ),
       );
-    const readers = await spaceShareCandidateIds(target);
     await tx
       .delete(projectDocumentMember)
       .where(
@@ -2087,6 +2120,7 @@ export async function moveDocumentToSpace(input: {
     await applySiblingPositions(tx, target, documentId, plan);
     return {
       document: await mapDocumentForUser(tx, row, userId),
+      movedIds: ids,
       canceledRunIds: canceledRuns.map((run) => run.id),
     };
   });
@@ -2245,7 +2279,7 @@ export async function duplicateDocument(input: {
         assets.reduce((total, asset) => total + asset.sizeBytes, 0),
       );
       for (const asset of assets) {
-        await assertAttachmentFileAllowed(asset.sizeBytes, asset.contentType);
+        await assertAttachmentFileAllowed(asset.sizeBytes, asset.contentType, tx);
       }
       const publicIds = new Map<string, string>();
       for (const asset of assets) {
@@ -2613,11 +2647,7 @@ export async function deleteDocument(
     await lockDocumentTrees(tx, [space]);
     const current = await ownedDocument(tx, space, documentId, userId, manage);
     if (!current) return null;
-    assertExpectedVersion(current, version);
-    assertUnlocked(current);
-    if (current.archivedAt === null) {
-      throw new HttpError(409, 'Archive this document before deleting it.');
-    }
+    assertDeletable(current, version);
     await tx
       .update(projectDocument)
       .set({

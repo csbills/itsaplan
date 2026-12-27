@@ -2,6 +2,8 @@
   "home": "首页",
   "inbox": "收件箱",
   "allInbox": "全部收件箱",
+  "allRequests": "所有请求",
+  "discussions": "讨论",
   "dashboards": "仪表盘",
   "workItems": "工作项",
   "initiatives": "计划",
@@ -54,12 +56,22 @@
   "noProjects": "暂无项目",
   "newTeam": "新建团队",
   "manageTeams": "管理团队",
+  "teamHint": "团队汇集成员和他们负责的项目。",
+  "projectHint": "项目汇集同一产品或目标的工作项、周期、计划、文档和便签。",
+  "firstTeam": {
+    "title": "从第一个团队开始",
+    "memberTitle": "你还没有加入团队"
+  },
+  "firstProject": {
+    "title": "添加第一个项目",
+    "memberTitle": "你还没有加入该团队的项目"
+  },
   "role": "角色：{role}",
   "search": "搜索或运行命令…",
   "searchHint": "搜索或运行命令（{key}）",
   "newIssueHint": "新建工作项（{key}）",
-  "agentsPanel": "AI 聊天和代理运行",
-  "runningRuns": "{count, plural, other {# 次运行}}进行中",
+  "agentsPanel": "AI 聊天和代理会话",
+  "runningRuns": "{count, plural, other {# 个会话}}进行中",
   "sections": "功能区",
   "groups": {
     "project": "项目",
@@ -95,7 +107,8 @@
   },
   "boards": "看板",
   "acrossProjects": "跨项目",
-  "runningNow": "正在运行",
+  "agentRuns": "代理会话",
+  "allRuns": "全部会话",
   "agents": "代理",
   "findProject": "查找项目",
   "resizeSidebar": "拖动以调整宽度，双击恢复默认",

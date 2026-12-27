@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { settingsSection } from '@/utils/settingsSections';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useSettingsSectionText } from '@/hooks/useSectionLabels';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import RequirePermission from '@/components/common/permissions/RequirePermission';
 import { SettingsResourceProvider } from './context/settingsPermission';
@@ -18,6 +20,7 @@ export default function SettingsWebhooksPage() {
   const t = useTranslations('settings.webhooks');
   const sectionText = useSettingsSectionText()(section.slug);
   const { project } = useShell();
+  const { can } = usePermissions();
   const [addNew, setAddNew] = useState(false);
   if (!project) return null;
   return (
@@ -25,11 +28,17 @@ export default function SettingsWebhooksPage() {
       title={sectionText.label}
       description={sectionText.description}
       wide
-      actions={
-        <SettingsHeaderAddButton
-          resource={section.resource}
-          label={t('new')}
-          onClick={() => setAddNew(true)}
+      toolbar={
+        <PageToolbar
+          create={
+            can('work_items', 'read') && (
+              <SettingsHeaderAddButton
+                resource={section.resource}
+                label={t('new')}
+                onClick={() => setAddNew(true)}
+              />
+            )
+          }
         />
       }
     >

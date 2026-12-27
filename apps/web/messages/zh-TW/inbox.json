@@ -1,6 +1,11 @@
 {
   "title": "收件匣",
   "empty": "暫無通知",
+  "blank": {
+    "title": "收件匣是空的",
+    "text": "指派、提及、回應和狀態變更會顯示在這裡。你也可以選擇在應用程式之外接收。",
+    "settings": "通知設定"
+  },
   "selectNotification": "選擇一則通知",
   "backToList": "收件匣",
   "filter": "篩選",

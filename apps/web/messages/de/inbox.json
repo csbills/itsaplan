@@ -1,6 +1,11 @@
 {
   "title": "Posteingang",
   "empty": "Keine Benachrichtigungen",
+  "blank": {
+    "title": "Ihr Posteingang ist leer",
+    "text": "Hier erscheinen Zuweisungen, Erwähnungen, Reaktionen und Statusänderungen. Auf Wunsch erhalten Sie sie auch außerhalb der App.",
+    "settings": "Benachrichtigungseinstellungen"
+  },
   "selectNotification": "Benachrichtigung auswählen",
   "backToList": "Posteingang",
   "filter": "Filter",

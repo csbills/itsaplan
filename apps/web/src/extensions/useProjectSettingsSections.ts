@@ -4,7 +4,7 @@ import { ClipboardList, Workflow } from 'lucide-react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { usePermissions } from '@/hooks/usePermissions';
 import type { SettingsSection } from '@/utils/settingsSections';
-import SettingsFormsPreview from '@/features/settings/components/forms/SettingsFormsPreview';
+import SettingsFormsPage from '@/features/settings/SettingsFormsPage';
 import WorkflowsPage from './workflows/WorkflowsPage';
 
 // Mounts the Agent Workflows page in place of the preview while keeping every other
@@ -27,7 +27,7 @@ export default function useProjectSettingsSections(
     icon: ClipboardList,
     resource: 'work_items',
     group: 'automation',
-    Component: SettingsFormsPreview,
+    Component: SettingsFormsPage,
   });
 }
 

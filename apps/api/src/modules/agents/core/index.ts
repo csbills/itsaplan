@@ -24,9 +24,9 @@ import {
   regenerateKey,
   getAgentById,
   agentScopeOf,
+  agentsForCaller,
   memberProjectIds,
   assertFullAgentAccess,
-  withCanManage,
   queueApiRun,
   listWorkspaceAgents,
   workspaceAgentProviders,
@@ -48,6 +48,7 @@ import {
   HomeChatAccessResponse,
   ProjectAgentListResponse,
   AiAgentResponse,
+  ChatAgentRankingResponse,
   ChatMessagesResponse,
   ChatThreadListResponse,
   CreateAgentResponse,
@@ -61,6 +62,8 @@ import {
   workspaceAnalyticsQuery,
   createAgentBody,
   homeAgentParams,
+  homeChatQuery,
+  homeThreadListQuery,
   homeThreadParams,
   projectAgentParams,
   runBody,
@@ -93,6 +96,7 @@ import {
 } from './runtime/analytics';
 import { homeChatGuard } from '../home-chat';
 import { listThreads } from '../chat-history';
+import { rankChatAgents } from '../chat-ranking';
 import { isOwnChatThread } from './runtime/thread-ids';
 import {
   deleteThread,
@@ -200,11 +204,16 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   .use(guards)
   .get(
     '/teams/:teamId/ai-agents',
-    async ({ membership, query }) =>
-      withCanManage(
+    async ({ membership, query: { projectId } }) => {
+      const agents = await agentsForCaller(
         membership,
-        await listAgents(membership.teamId, query.projectId, agentScopeOf(membership)),
-      ),
+        await listAgents(membership.teamId, projectId, agentScopeOf(membership)),
+      );
+      // A project the caller does not reach finds none, or the list would tell who works in it.
+      return projectId == null
+        ? agents
+        : agents.filter((agent) => agent.projects.some((p) => p.id === projectId));
+    },
     {
       params: teamParams,
       query: agentListQuery,
@@ -221,7 +230,7 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   .get(
     '/teams/:teamId/ai-agents/:agentId',
     async ({ params, membership }) => {
-      const [agent] = await withCanManage(membership, [
+      const [agent] = await agentsForCaller(membership, [
         await requireVisibleAgent(params.agentId, membership),
       ]);
       return agent;
@@ -251,7 +260,7 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
         projectIds,
         ownerUserId: requireUser(user).id,
       });
-      const [agent] = await withCanManage(membership, [created.agent]);
+      const [agent] = await agentsForCaller(membership, [created.agent]);
       return { ...created, agent };
     },
     {
@@ -275,8 +284,8 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       const projectIds = await resolveAgentProjects(membership, body.projectIds, current.projects);
       const agent = await updateAgent(params.agentId, membership.teamId, { ...body, projectIds });
       if (!agent) throw new HttpError(404, 'Agent not found');
-      const [withAccess] = await withCanManage(membership, [agent]);
-      return withAccess;
+      const [shown] = await agentsForCaller(membership, [agent]);
+      return shown;
     },
     {
       body: updateAgentBody,
@@ -300,8 +309,8 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       const projectIds = await resolveAgentProjects(membership, body.projectIds, current.projects);
       const agent = await updateAgent(params.agentId, membership.teamId, { projectIds });
       if (!agent) throw new HttpError(404, 'Agent not found');
-      const [withAccess] = await withCanManage(membership, [agent]);
-      return withAccess;
+      const [shown] = await agentsForCaller(membership, [agent]);
+      return shown;
     },
     {
       body: setAgentProjectsBody,
@@ -312,7 +321,8 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
         summary: "Set an AI agent's projects",
         description:
           'Set the team projects an agent works in. A project of another team is refused. A ' +
-          'project you are not a member of is refused, unless you are a team owner or manager.',
+          'project you are not a member of is refused, unless you are a team owner or manager. ' +
+          'One the agent already works in stays attached.',
         ...mcpTool('set_ai_agent_projects'),
       },
     },
@@ -727,6 +737,17 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
     },
   )
 
+  .get(
+    '/projects/:projectKey/ai-agents/ranking',
+    async ({ project, user }) =>
+      rankChatAgents(requireUser(user).id, await listProjectAgents(project.id)),
+    {
+      permission: ['ai_agents', 'read'],
+      response: { 200: ChatAgentRankingResponse, ...accessErrors },
+      detail: { summary: "Rank a project's agents for a new chat" },
+    },
+  )
+
   // Stars one of the caller's conversations, so it stays in the favorites group of the
   // history. Scoped the same way as reading it: a thread that is not the caller's own
   // with this agent is a 404.
@@ -816,26 +837,36 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   // agent shares with the caller where the caller may chat with agents (homeChatGuard), so
   // its routes name the agent alone. They mirror the project routes above.
   .use(homeChatGuard)
-  .get('/ai-agents', async ({ user }) => listHomeChatAgents(requireUser(user).id), {
-    response: { 200: HomeChatAgentListResponse, ...errors(401) },
-    detail: {
-      ...requiresPermission(['ai_agents', 'read']),
-      summary: 'List the agents you can chat with',
-      description:
-        'The agents working in a project where you may chat with agents, each with those ' +
-        'projects and its team and workspace.',
+  .get(
+    '/ai-agents',
+    async ({ query, user }) => listHomeChatAgents(requireUser(user).id, query.workspaceId),
+    {
+      query: homeChatQuery,
+      response: { 200: HomeChatAgentListResponse, ...errors(400, 401) },
+      detail: {
+        ...requiresPermission(['ai_agents', 'read']),
+        summary: 'List the agents you can chat with',
+        description:
+          'The agents working in a project where you may chat with agents, each with those ' +
+          'projects and its team and workspace.',
+      },
     },
-  })
+  )
 
-  .get('/ai-agents/access', ({ user }) => homeChatAccess(requireUser(user).id), {
-    response: { 200: HomeChatAccessResponse, ...errors(401) },
-    detail: {
-      summary: 'Read what you may do with agents outside a project',
-      description:
-        'Whether you may chat with agents in any project, and the ids of the teams you may ' +
-        'create an agent in.',
+  .get(
+    '/ai-agents/access',
+    ({ query, user }) => homeChatAccess(requireUser(user).id, query.workspaceId),
+    {
+      query: homeChatQuery,
+      response: { 200: HomeChatAccessResponse, ...errors(400, 401) },
+      detail: {
+        summary: 'Read what you may do with agents outside a project',
+        description:
+          'Whether you may chat with agents in any project, and the ids of the teams you may ' +
+          'create an agent in.',
+      },
     },
-  })
+  )
 
   .post(
     '/ai-agents/:agentId/run/stream',
@@ -869,14 +900,30 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
     '/ai-agents/threads',
     async ({ query, user }) => {
       const caller = requireUser(user);
-      return listThreads(caller.id, await listHomeChatAgents(caller.id), query);
+      return listThreads(caller.id, await listHomeChatAgents(caller.id, query.workspaceId), query);
     },
     {
-      query: threadListQuery,
+      query: homeThreadListQuery,
       response: { 200: ChatThreadListResponse, ...errors(400, 401) },
       detail: {
         ...requiresPermission(['ai_agents', 'read']),
         summary: 'List chat threads with the agents you can chat with',
+      },
+    },
+  )
+
+  .get(
+    '/ai-agents/ranking',
+    async ({ query, user }) => {
+      const caller = requireUser(user);
+      return rankChatAgents(caller.id, await listHomeChatAgents(caller.id, query.workspaceId));
+    },
+    {
+      query: homeChatQuery,
+      response: { 200: ChatAgentRankingResponse, ...errors(400, 401) },
+      detail: {
+        ...requiresPermission(['ai_agents', 'read']),
+        summary: 'Rank the agents you can chat with for a new chat',
       },
     },
   )

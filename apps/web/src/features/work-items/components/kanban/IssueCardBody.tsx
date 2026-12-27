@@ -32,6 +32,7 @@ import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { IssueIdentifier } from '../shared/IssueIdentifier';
 import { IssueCardLinks } from './IssueCardLinks';
 import { IssueCardSubtasks } from './IssueCardSubtasks';
+import { useDelegateWorking } from '../../context/useDelegateWorking';
 
 // One board card's content. Which properties render is driven by `properties`.
 // onOpen opens an issue the card links to; the drag preview passes none.
@@ -56,6 +57,7 @@ export const IssueCardBody = memo(function IssueCardBody({
     issue.assigneeUserId != null ? maps.assigneeById.get(issue.assigneeUserId) : undefined;
   const delegate =
     issue.delegateUserId != null ? maps.assigneeById.get(issue.delegateUserId) : undefined;
+  const delegateWorking = useDelegateWorking(issue);
   const initiative = issue.initiative ?? undefined;
   const cycle = issue.cycle ?? undefined;
   const column = maps.columnById.get(issue.columnId);
@@ -84,7 +86,7 @@ export const IssueCardBody = memo(function IssueCardBody({
     <>
       {(leadShown || (has('priority') && issue.priority)) && (
         <div
-          className={cn('mb-2 flex items-center', leadShown ? 'justify-between' : 'justify-end')}
+          className={cn('mb-1.5 flex items-center', leadShown ? 'justify-between' : 'justify-end')}
         >
           {leadShown && (
             <span className="flex min-w-0 items-center gap-1.5">
@@ -92,7 +94,7 @@ export const IssueCardBody = memo(function IssueCardBody({
               {has('id') && (
                 <IssueIdentifier
                   issue={issue}
-                  className="text-xs text-subtle-foreground"
+                  className="text-xs leading-4 text-subtle-foreground"
                   onOpenAncestor={onOpen}
                 />
               )}
@@ -102,11 +104,11 @@ export const IssueCardBody = memo(function IssueCardBody({
         </div>
       )}
 
-      <div className="mb-2 flex items-start gap-2">
+      <div className="flex items-start gap-2">
         {has('status') && column && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className="mt-px inline-flex shrink-0">
+              <span className="inline-flex h-5 shrink-0 items-center">
                 <StateIcon stateType={column.stateType} color={column.color} className="size-3.5" />
               </span>
             </TooltipTrigger>
@@ -116,7 +118,7 @@ export const IssueCardBody = memo(function IssueCardBody({
         <span
           dir="auto"
           className={cn(
-            'line-clamp-2 text-sm leading-snug',
+            'line-clamp-2 text-sm leading-5 font-medium',
             column?.stateType === 'completed' ? 'text-muted-foreground' : 'text-foreground',
           )}
         >
@@ -125,7 +127,7 @@ export const IssueCardBody = memo(function IssueCardBody({
       </div>
 
       {metaShown && (
-        <div className="flex min-h-[22px] flex-wrap items-center gap-x-2.5 gap-y-1">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           {project && (
             <Badge variant="outline" className={FACT}>
               <Box className="size-2.5" />
@@ -135,7 +137,7 @@ export const IssueCardBody = memo(function IssueCardBody({
           {has('statusAge') && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge variant="outline" className={FACT}>
+                <Badge variant="outline" className={cn(FACT, 'text-subtle-foreground')}>
                   <Timer className="size-2.5" />
                   {formatDurationShort(issue.statusSince)}
                 </Badge>
@@ -216,8 +218,8 @@ export const IssueCardBody = memo(function IssueCardBody({
       )}
 
       {footerShown && (
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="text-[11px] text-subtle-foreground">
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <span className="text-[11px] leading-4 text-subtle-foreground">
             {has('created') && t('createdOn', { date: formatShortDate(issue.createdAt) })}
             {has('created') && has('updated') && ' · '}
             {has('updated') && t('updatedOn', { date: formatShortDate(issue.updatedAt) })}
@@ -229,6 +231,7 @@ export const IssueCardBody = memo(function IssueCardBody({
               <DelegateAvatar
                 name={delegate.name}
                 image={delegate.image}
+                working={delegateWorking}
                 className="ring-2 ring-[var(--kanban-card)]"
               />
             )}

@@ -96,7 +96,15 @@ export interface AiAgent {
 export type AgentRunStatus = 'pending' | 'success' | 'failed' | 'canceled';
 
 export type AgentRunTrigger =
-  'mention' | 'delegation' | 'field' | 'schedule' | 'manual' | 'status' | 'event' | 'api';
+  | 'mention'
+  | 'delegation'
+  | 'field'
+  | 'schedule'
+  | 'manual'
+  | 'status'
+  | 'event'
+  | 'api'
+  | 'approval';
 
 // One row of an agent's autonomous run history. A run triggered on an issue references
 // it; a cron schedule's run, a manual one and an API task do not.
@@ -112,6 +120,9 @@ export interface AgentRun {
   // that is private now.
   documentId: number | null;
   documentTitle: string | null;
+  // A run started by a mention in an initiative comment.
+  initiativeId: number | null;
+  initiativeTitle: string | null;
   prompt: string;
   attempts: number;
   lastError: string | null;
@@ -280,8 +291,8 @@ export const listWorkspaceAgentProviders = (
 };
 
 // What a chat needs of an agent. The chat in a project reads it from the team's list. The
-// chat on the home page reads it from GET /ai-agents, with the team and workspace that group
-// agents of several teams.
+// chat on the home page reads it from GET /ai-agents, with the team that groups agents of
+// several teams.
 export type ChatAgent = Pick<
   AiAgent,
   | 'id'
@@ -299,22 +310,24 @@ export type ChatAgent = Pick<
   | 'lastSeenAt'
   | 'ownerUserId'
   | 'runnerScope'
-> & { teamName?: string; workspaceId?: number; workspaceName?: string };
+> & { teamName?: string };
 
 // An agent to chat with from the home page, chat on or not. `projects` are those where the
 // caller may chat with agents, which are what the chat works in.
 export type HomeChatAgent = Required<ChatAgent>;
 
-export const listHomeChatAgents = () => request<HomeChatAgent[]>('/ai-agents');
+export const listHomeChatAgents = (workspaceId: number) =>
+  request<HomeChatAgent[]>(`/ai-agents?workspaceId=${workspaceId}`);
 
-// What the caller may do with agents outside a project: chat with them in some project, and
-// create one in these teams.
+// What the caller may do with agents under Home of a workspace: chat with them in some project,
+// and create one in these teams.
 export interface AgentAccess {
   chat: boolean;
   createTeamIds: number[];
 }
 
-export const getAgentAccess = () => request<AgentAccess>('/ai-agents/access');
+export const getAgentAccess = (workspaceId: number) =>
+  request<AgentAccess>(`/ai-agents/access?workspaceId=${workspaceId}`);
 
 // What a screen needs to name an agent; any member of the project reads it.
 export type ProjectAgent = Pick<AiAgent, 'id' | 'name' | 'image' | 'kind' | 'model'>;
@@ -380,26 +393,4 @@ export const deleteAiAgent = (teamId: number, agentId: number) =>
 export const listAgentRuns = (teamId: number, agentId: number, before?: number) =>
   request<AgentRunPage>(
     `/teams/${teamId}/ai-agents/${agentId}/runs?limit=25${before ? `&before=${before}` : ''}`,
-  );
-
-export interface ExternalRunEvent {
-  type: string;
-  toolCallId?: string;
-  toolCallName?: string;
-  messageId?: string;
-  delta?: string;
-  content?: string;
-  message?: string;
-}
-export interface ExternalRunTrace {
-  attempt: number;
-  previousAttempt: number | null;
-  sessionId: string | null;
-  sessionUrl: string | null;
-  truncated: boolean;
-  events: { event: ExternalRunEvent; receivedAt: string }[];
-}
-export const getExternalRunTrace = (runId: number, attempt?: number) =>
-  request<ExternalRunTrace | null>(
-    `/agent-runs/${runId}/trace${attempt == null ? '' : `?attempt=${attempt}`}`,
   );

@@ -1,6 +1,11 @@
 {
   "title": "Inbox",
   "empty": "Nessuna notifica",
+  "blank": {
+    "title": "La tua inbox è vuota",
+    "text": "Qui compaiono assegnazioni, menzioni, reazioni e cambi di stato. Puoi riceverli anche fuori dall'app.",
+    "settings": "Impostazioni di notifica"
+  },
   "selectNotification": "Seleziona una notifica",
   "backToList": "Inbox",
   "filter": "Filtra",

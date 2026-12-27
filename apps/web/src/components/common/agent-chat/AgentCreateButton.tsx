@@ -1,5 +1,5 @@
+import type { ComponentProps } from 'react';
 import { useTranslations } from 'next-intl';
-import type { AgentCreateTeam } from '@/hooks/useAgentCreateTeams';
 import TeamCreateButton from '@/components/common/TeamCreateButton';
 
 // Creates an agent in one of `teams`.
@@ -7,13 +7,8 @@ export default function AgentCreateButton({
   teams,
   onCreate,
   align,
-  compact,
-}: {
-  teams: AgentCreateTeam[];
-  onCreate: (teamId: number) => void;
-  align?: 'center' | 'end';
-  compact?: boolean;
-}) {
+  variant,
+}: Pick<ComponentProps<typeof TeamCreateButton>, 'teams' | 'onCreate' | 'align' | 'variant'>) {
   const t = useTranslations('aiChat');
   return (
     <TeamCreateButton
@@ -22,7 +17,7 @@ export default function AgentCreateButton({
       heading={t('createIn')}
       onCreate={onCreate}
       align={align}
-      compact={compact}
+      variant={variant}
     />
   );
 }

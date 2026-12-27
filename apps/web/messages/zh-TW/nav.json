@@ -2,6 +2,8 @@
   "home": "首頁",
   "inbox": "收件匣",
   "allInbox": "全部收件匣",
+  "allRequests": "所有請求",
+  "discussions": "討論",
   "dashboards": "儀表板",
   "workItems": "工作項目",
   "initiatives": "計畫",
@@ -54,12 +56,22 @@
   "noProjects": "暫無專案",
   "newTeam": "新建團隊",
   "manageTeams": "管理團隊",
+  "teamHint": "團隊匯集成員和他們負責的專案。",
+  "projectHint": "專案匯集同一產品或目標的工作項目、週期、計畫、文件和筆記。",
+  "firstTeam": {
+    "title": "從第一個團隊開始",
+    "memberTitle": "你還沒有加入團隊"
+  },
+  "firstProject": {
+    "title": "新增第一個專案",
+    "memberTitle": "你還沒有加入此團隊的專案"
+  },
   "role": "角色：{role}",
   "search": "搜尋或執行命令…",
   "searchHint": "搜尋或執行命令（{key}）",
   "newIssueHint": "新建工作項目（{key}）",
-  "agentsPanel": "AI 聊天與代理執行",
-  "runningRuns": "{count, plural, other {# 次執行}}進行中",
+  "agentsPanel": "AI 聊天與代理工作階段",
+  "runningRuns": "{count, plural, other {# 個工作階段}}進行中",
   "sections": "功能區",
   "groups": {
     "project": "專案",
@@ -95,7 +107,8 @@
   },
   "boards": "看板",
   "acrossProjects": "跨專案",
-  "runningNow": "正在執行",
+  "agentRuns": "代理工作階段",
+  "allRuns": "全部工作階段",
   "agents": "代理",
   "findProject": "尋找專案",
   "resizeSidebar": "拖曳以調整寬度，雙擊恢復預設",

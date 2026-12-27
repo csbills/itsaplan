@@ -2,6 +2,8 @@
   "home": "Início",
   "inbox": "Caixa de entrada",
   "allInbox": "Todas as caixas de entrada",
+  "allRequests": "Todas as solicitações",
+  "discussions": "Discussões",
   "dashboards": "Dashboards",
   "workItems": "Itens de trabalho",
   "initiatives": "Iniciativas",
@@ -54,12 +56,22 @@
   "noProjects": "Nenhum projeto ainda",
   "newTeam": "Novo time",
   "manageTeams": "Gerenciar times",
+  "teamHint": "Uma equipe agrupa as pessoas e os projetos em que elas trabalham.",
+  "projectHint": "Um projeto agrupa as issues, os ciclos, as iniciativas, os documentos e as notas de um produto ou objetivo.",
+  "firstTeam": {
+    "title": "Comece pela sua primeira equipe",
+    "memberTitle": "Você ainda não está em uma equipe"
+  },
+  "firstProject": {
+    "title": "Adicione o primeiro projeto",
+    "memberTitle": "Você ainda não está em um projeto desta equipe"
+  },
   "role": "Função: {role}",
   "search": "Buscar ou executar um comando…",
   "searchHint": "Buscar ou executar um comando ({key})",
   "newIssueHint": "Nova issue ({key})",
-  "agentsPanel": "Chat de IA e execuções de agentes",
-  "runningRuns": "{count, plural, one {# execução} other {# execuções}} em andamento",
+  "agentsPanel": "Chat de IA e sessões de agentes",
+  "runningRuns": "{count, plural, one {# sessão} other {# sessões}} em andamento",
   "sections": "Seções",
   "groups": {
     "project": "Projeto",
@@ -95,7 +107,8 @@
   },
   "boards": "Quadros",
   "acrossProjects": "Em todos os projetos",
-  "runningNow": "Em execução",
+  "agentRuns": "Sessões de agentes",
+  "allRuns": "Todas as sessões",
   "agents": "Agentes",
   "findProject": "Encontrar um projeto",
   "resizeSidebar": "Arraste para redimensionar, clique duas vezes para redefinir",

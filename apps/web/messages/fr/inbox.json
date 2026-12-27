@@ -1,6 +1,11 @@
 {
   "title": "Boîte de réception",
   "empty": "Aucune notification",
+  "blank": {
+    "title": "Votre boîte de réception est vide",
+    "text": "Les assignations, mentions, réactions et changements de statut apparaissent ici. Vous pouvez aussi les recevoir hors de l'app.",
+    "settings": "Paramètres de notification"
+  },
   "selectNotification": "Sélectionnez une notification",
   "backToList": "Boîte de réception",
   "filter": "Filtrer",

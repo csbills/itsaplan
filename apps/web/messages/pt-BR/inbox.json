@@ -1,6 +1,11 @@
 {
   "title": "Caixa de entrada",
   "empty": "Nenhuma notificação",
+  "blank": {
+    "title": "Sua caixa de entrada está vazia",
+    "text": "As atribuições, menções, reações e mudanças de status aparecem aqui. Você também pode recebê-las fora do app.",
+    "settings": "Configurações de notificação"
+  },
   "selectNotification": "Selecione uma notificação",
   "backToList": "Caixa de entrada",
   "filter": "Filtro",

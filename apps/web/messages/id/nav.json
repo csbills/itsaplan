@@ -2,6 +2,8 @@
   "home": "Beranda",
   "inbox": "Kotak masuk",
   "allInbox": "Semua kotak masuk",
+  "allRequests": "Semua permintaan",
+  "discussions": "Diskusi",
   "dashboards": "Dasbor",
   "workItems": "Item pekerjaan",
   "initiatives": "Inisiatif",
@@ -54,12 +56,22 @@
   "noProjects": "Belum ada proyek",
   "newTeam": "Tim baru",
   "manageTeams": "Kelola tim",
+  "teamHint": "Tim mengelompokkan orang dan proyek yang mereka kerjakan.",
+  "projectHint": "Proyek mengelompokkan issue, cycle, inisiatif, dokumen, dan catatan untuk satu produk atau tujuan.",
+  "firstTeam": {
+    "title": "Mulai dengan tim pertama Anda",
+    "memberTitle": "Anda belum masuk tim mana pun"
+  },
+  "firstProject": {
+    "title": "Tambahkan proyek pertama",
+    "memberTitle": "Anda belum masuk proyek mana pun di tim ini"
+  },
   "role": "Peran: {role}",
   "search": "Cari atau jalankan perintah…",
   "searchHint": "Cari atau jalankan perintah ({key})",
   "newIssueHint": "Issue baru ({key})",
-  "agentsPanel": "Obrolan AI dan eksekusi agen",
-  "runningRuns": "{count, plural, other {# eksekusi}} berjalan",
+  "agentsPanel": "Obrolan AI dan sesi agen",
+  "runningRuns": "{count, plural, other {# sesi}} berjalan",
   "sections": "Bagian",
   "groups": {
     "project": "Proyek",
@@ -95,7 +107,8 @@
   },
   "boards": "Papan",
   "acrossProjects": "Di semua proyek",
-  "runningNow": "Sedang berjalan",
+  "agentRuns": "Sesi agen",
+  "allRuns": "Semua sesi",
   "agents": "Agen",
   "findProject": "Cari proyek",
   "resizeSidebar": "Seret untuk mengubah lebar, klik dua kali untuk mengatur ulang",

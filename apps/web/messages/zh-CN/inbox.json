@@ -1,6 +1,11 @@
 {
   "title": "收件箱",
   "empty": "暂无通知",
+  "blank": {
+    "title": "收件箱是空的",
+    "text": "指派、提及、回应和状态变更会显示在这里。你也可以选择在应用之外接收。",
+    "settings": "通知设置"
+  },
   "selectNotification": "选择一条通知",
   "backToList": "收件箱",
   "filter": "筛选",

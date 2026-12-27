@@ -2,6 +2,8 @@
   "home": "Ana sayfa",
   "inbox": "Gelen Kutusu",
   "allInbox": "Tüm gelen kutuları",
+  "allRequests": "Tüm talepler",
+  "discussions": "Tartışmalar",
   "dashboards": "Gösterge panelleri",
   "workItems": "İş Maddeleri",
   "initiatives": "Girişimler",
@@ -54,12 +56,22 @@
   "noProjects": "Henüz proje yok",
   "newTeam": "Yeni takım",
   "manageTeams": "Takımları yönet",
+  "teamHint": "Takım, kişileri ve üzerinde çalıştıkları projeleri bir araya getirir.",
+  "projectHint": "Proje, tek bir ürünün veya hedefin işlerini, döngülerini, girişimlerini, belgelerini ve notlarını bir araya getirir.",
+  "firstTeam": {
+    "title": "İlk takımınızla başlayın",
+    "memberTitle": "Henüz bir takımda değilsiniz"
+  },
+  "firstProject": {
+    "title": "İlk projeyi ekleyin",
+    "memberTitle": "Henüz bu takımın bir projesinde değilsiniz"
+  },
   "role": "Rol: {role}",
   "search": "Arama yapın veya komut çalıştırın…",
   "searchHint": "Arama yapın veya komut çalıştırın ({key})",
   "newIssueHint": "Yeni iş ({key})",
-  "agentsPanel": "Yapay zekâ sohbeti ve ajan çalıştırmaları",
-  "runningRuns": "{count, plural, other {# çalıştırma}} sürüyor",
+  "agentsPanel": "Yapay zekâ sohbeti ve ajan oturumları",
+  "runningRuns": "{count, plural, other {# oturum}} sürüyor",
   "sections": "Bölümler",
   "groups": {
     "project": "Proje",
@@ -95,7 +107,8 @@
   },
   "boards": "Panolar",
   "acrossProjects": "Tüm projelerde",
-  "runningNow": "Şu an çalışıyor",
+  "agentRuns": "Ajan oturumları",
+  "allRuns": "Tüm oturumlar",
   "agents": "Ajanlar",
   "findProject": "Proje bul",
   "resizeSidebar": "Kenar çubuğunu yeniden boyutlandırmak için sürükleyin, sıfırlamak için çift tıklayın",
