@@ -123,4 +123,40 @@ export const workflowMessagesEn = {
     },
     copyOption: 'Agent workflows',
   },
+  slackChannel: {
+    channel: 'Channel',
+    channelHint:
+      'Paste the link of the channel (in Slack: right-click the channel, Copy, Copy link) and invite the app to it. Leave it empty to turn the notices off.',
+    states: 'States',
+    statesHint:
+      'An issue that enters one of these states sends a notice. If it enters again, the notice goes in the same thread.',
+    readOnly: 'Only someone who can edit the project’s webhooks can change it.',
+    off: 'Off',
+    noStates: 'None',
+    saved: 'Slack channel saved',
+    notConnected: 'No Slack app serves this workspace. Set one up in the workspace settings first.',
+    notInChannel:
+      'The last notice was not posted: the app is not in the channel. Invite it in Slack with /invite.',
+    lastError: 'Slack refused the last notice: {error}',
+  },
+  sections: {
+    settings: {
+      'slack-channel': {
+        label: 'Slack channel',
+        description: 'Posts in a Slack channel when an issue enters a state.',
+      },
+    },
+  },
+  settings: {
+    webhooks: {
+      eventTypes: {
+        issue: {
+          slack_notice: {
+            label: 'Slack notice',
+            hint: 'A notice of the issue went to the Slack channel. The event names the message.',
+          },
+        },
+      },
+    },
+  },
 } as const;

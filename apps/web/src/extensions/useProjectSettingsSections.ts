@@ -1,25 +1,33 @@
 'use client';
 
-import { ClipboardList, Workflow } from 'lucide-react';
+import { ClipboardList, MessageSquare, Workflow } from 'lucide-react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { usePermissions } from '@/hooks/usePermissions';
 import type { SettingsSection } from '@/utils/settingsSections';
 import SettingsFormsPage from '@/features/settings/SettingsFormsPage';
+import SlackChannelPage from './slack-channel/SlackChannelPage';
 import WorkflowsPage from './workflows/WorkflowsPage';
 
-// Mounts the Agent Workflows page in place of the preview while keeping every other
-// core section and preview unchanged.
+// Mounts the Agent Workflows page in place of the preview and adds the fork's own sections.
+// Every other core section and preview stays unchanged.
 export default function useProjectSettingsSections(
   project: ProjectDetail | null,
   core: SettingsSection[],
 ): SettingsSection[] {
   const { isAdmin } = usePermissions(project);
-  const sections = insertAfter(core, 'schedules', {
+  const withWorkflows = insertAfter(core, 'schedules', {
     slug: 'workflows',
     icon: Workflow,
     resource: 'agent_schedules',
     group: 'ai-team',
     Component: WorkflowsPage,
+  });
+  const sections = insertAfter(withWorkflows, 'webhooks', {
+    slug: 'slack-channel',
+    icon: MessageSquare,
+    resource: 'webhooks',
+    group: 'automation',
+    Component: SlackChannelPage,
   });
   if (!isAdmin) return sections;
   return insertAfter(sections, 'webhooks', {

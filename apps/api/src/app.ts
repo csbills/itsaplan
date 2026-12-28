@@ -242,6 +242,7 @@ export const app = new Elysia()
                 name: 'Agent Workflows',
                 description: 'Multi-step agent workflows with triggers, reviewers, and fix rounds',
               },
+              { name: 'Slack Channel', description: 'Notices of a project in a Slack channel' },
               { name: 'Model Prices', description: 'The prices a workspace costs model calls at' },
               { name: 'Dashboards', description: 'Saved analytics dashboards' },
               { name: 'Home dashboards', description: 'Dashboards over several projects' },

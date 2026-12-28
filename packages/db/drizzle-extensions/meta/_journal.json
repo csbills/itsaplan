@@ -15,6 +15,13 @@
       "when": 1796945978058,
       "tag": "0001_document_move",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798480000000,
+      "tag": "0002_slack_channel_notices",
+      "breakpoints": true
     }
   ]
 }

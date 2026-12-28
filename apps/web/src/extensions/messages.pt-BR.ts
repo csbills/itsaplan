@@ -126,4 +126,41 @@ export const workflowMessagesPtBr: MessageTree = {
     },
     copyOption: 'Workflows de agentes',
   },
+  slackChannel: {
+    channel: 'Canal',
+    channelHint:
+      'Cole o link do canal (no Slack: botão direito no canal, Copiar, Copiar link) e convide o app para ele. Deixe vazio para desligar os avisos.',
+    states: 'Estados',
+    statesHint:
+      'Uma issue que entra em um destes estados gera um aviso. Se ela entrar de novo, o aviso sai na mesma thread.',
+    readOnly: 'Só quem pode editar os webhooks do projeto pode mudar isto.',
+    off: 'Desligado',
+    noStates: 'Nenhum',
+    saved: 'Canal do Slack salvo',
+    notConnected:
+      'Nenhum app do Slack atende este workspace. Configure um primeiro nas configurações do workspace.',
+    notInChannel:
+      'O último aviso não saiu: o app não está no canal. Convide-o no Slack com /invite.',
+    lastError: 'O Slack recusou o último aviso: {error}',
+  },
+  sections: {
+    settings: {
+      'slack-channel': {
+        label: 'Canal do Slack',
+        description: 'Avisa em um canal do Slack quando uma issue entra em um estado.',
+      },
+    },
+  },
+  settings: {
+    webhooks: {
+      eventTypes: {
+        issue: {
+          slack_notice: {
+            label: 'Aviso no Slack',
+            hint: 'Um aviso da issue saiu no canal do Slack. O evento diz qual é a mensagem.',
+          },
+        },
+      },
+    },
+  },
 };
