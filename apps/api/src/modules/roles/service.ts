@@ -4,9 +4,12 @@ import { HttpError, iso } from '#shared/lib';
 import { memberRoles } from '#shared/member-roles';
 import {
   PERMISSION_ACTIONS,
+  PERMISSION_RESOURCES,
+  fromWorkItems,
+  needsWorkItems,
   normalizePermissions,
   permissionGaps,
-  WORK_ITEM_SECTIONS,
+  type PermissionAction,
   type Permissions,
 } from '#shared/permissions';
 
@@ -134,11 +137,35 @@ function writablePermissions(input: unknown): Permissions {
     throw new HttpError(
       400,
       'Granting an action requires every supported one before it in the order ' +
-        `${PERMISSION_ACTIONS.join(', ')}, and ${WORK_ITEM_SECTIONS.join(', ')} require ` +
-        `reading work_items. Fix: ${gaps.join(', ')}`,
+        `${PERMISSION_ACTIONS.join(', ')}, and ` +
+        `${PERMISSION_RESOURCES.filter(needsWorkItems).join(', ')} require reading work_items. ` +
+        `Fix: ${gaps.join(', ')}`,
     );
   }
   return permissions;
+}
+
+// A client that does not know the resources held together with work_items sends none of them. Each
+// of their actions then stays as the role holds it, or follows the work_items action it comes from
+// when this save changes that one, and is held only together with those before it.
+function withSaved(input: unknown, saved: Permissions): unknown {
+  const sent = input as Partial<Permissions> | null;
+  const workItems = sent?.work_items;
+  if (!workItems?.read) return sent;
+  const kept: Record<string, Record<string, boolean>> = {};
+  for (const resource of PERMISSION_RESOURCES) {
+    const sources = fromWorkItems(resource);
+    if (!sources) continue;
+    kept[resource] = {};
+    let isHeld = true;
+    for (const [action, source] of Object.entries(sources)) {
+      const isGranted = workItems[source] === true;
+      const isChanged = isGranted !== saved.work_items[source];
+      isHeld &&= isChanged ? isGranted : saved[resource][action as PermissionAction];
+      kept[resource][action] = isHeld;
+    }
+  }
+  return { ...kept, ...sent };
 }
 
 export async function createRole(
@@ -164,7 +191,11 @@ export async function updateRole(
 ): Promise<RoleRow | null> {
   const set: { name?: string; permissions?: Permissions } = {};
   if (input.name !== undefined) set.name = input.name;
-  if (input.permissions !== undefined) set.permissions = writablePermissions(input.permissions);
+  if (input.permissions !== undefined) {
+    const saved = await getRole(teamId, roleId);
+    if (!saved) return null;
+    set.permissions = writablePermissions(withSaved(input.permissions, saved.permissions));
+  }
   if (Object.keys(set).length === 0) return getRole(teamId, roleId);
   const [row] = await db
     .update(teamRole)

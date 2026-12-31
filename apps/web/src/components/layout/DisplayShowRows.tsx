@@ -23,11 +23,18 @@ export default function DisplayShowRows({
           onCheckedChange={(showEmptyGroups) => onChange({ showEmptyGroups })}
         />
       )}
-      {settings.group !== 'none' && settings.subgroup !== 'none' && (
+      {settings.group !== 'none' && (settings.subgroup !== 'none' || settings.parentSwimlanes) && (
         <DisplayToggleRow
           label={t('rows.separateGroups')}
           checked={settings.separateGroups}
           onCheckedChange={(separateGroups) => onChange({ separateGroups })}
+        />
+      )}
+      {(view === 'kanban' || view === 'table') && (
+        <DisplayToggleRow
+          label={t('rows.imagePreviews')}
+          checked={settings.showImagePreviews}
+          onCheckedChange={(showImagePreviews) => onChange({ showImagePreviews })}
         />
       )}
       <DisplayToggleRow

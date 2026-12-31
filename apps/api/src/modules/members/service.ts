@@ -1,6 +1,7 @@
 import { isAccountDeactivated } from '@repo/auth';
 import {
   db,
+  type DbExecutor,
   noteBoard,
   noteBoardMember,
   project,
@@ -10,6 +11,7 @@ import {
   projectColumn,
   projectDocument,
   projectDocumentMember,
+  team,
   user,
   aiAgent,
   userPreference,
@@ -32,6 +34,7 @@ import { DEFAULT_TIMEZONE } from '#modules/user-preferences/service';
 import { memberPermissions } from '#shared/member-roles';
 import {
   defaultMemberPermissions,
+  effectivePermissions,
   fullPermissions,
   hasPermission,
   normalizePermissions,
@@ -158,7 +161,8 @@ export async function assertAssignableMember(
   }
 }
 
-// `held` is what memberPermissions reads: one role's matrix, those of several, or null.
+// `held` is what memberPermissions reads: one role's matrix, those of several, or null. The
+// result is what the roles grant: a workspace grant may still add to it (see projectAccess).
 export function toMemberContext(role: MemberRole, held: unknown): MemberContext {
   if (role === 'owner') return { role, permissions: fullPermissions() };
   if (!held) return { role, permissions: defaultMemberPermissions() };
@@ -199,7 +203,9 @@ export async function getProjectPermissions(
     .where(and(eq(project.teamId, teamId), eq(projectMember.userId, userId)));
   return rows.map((row) => ({
     projectId: row.projectId,
-    permissions: toMemberContext(row.role as MemberRole, row.permissions).permissions,
+    permissions: effectivePermissions(
+      toMemberContext(row.role as MemberRole, row.permissions).permissions,
+    ),
   }));
 }
 
@@ -503,17 +509,28 @@ export async function setMemberDescription(
 // already in the project, which the route answers with a 409 rather than quietly
 // changing the role they are on.
 export async function addMember(
-  projectId: number,
+  project: { id: number; teamId: number },
   userId: string,
   role: MemberRole,
   roleId: number | null,
 ): Promise<boolean> {
-  const inserted = await db
-    .insert(projectMember)
-    .values({ projectId, userId, role, roleId })
-    .onConflictDoNothing()
-    .returning({ userId: projectMember.userId });
-  return inserted.length > 0;
+  return db.transaction(async (tx) => {
+    // Ending a team membership drops the project memberships under this lock. Without
+    // it, an add that overlaps the removal writes its row after the drop, and the row
+    // outlives the team membership it stands on.
+    await tx.select({ id: team.id }).from(team).where(eq(team.id, project.teamId)).for('update');
+    const [member] = await tx
+      .select({ userId: teamMember.userId })
+      .from(teamMember)
+      .where(and(eq(teamMember.teamId, project.teamId), eq(teamMember.userId, userId)));
+    if (!member) throw new HttpError(400, "This user is not a member of the project's team");
+    const inserted = await tx
+      .insert(projectMember)
+      .values({ projectId: project.id, userId, role, roleId })
+      .onConflictDoNothing()
+      .returning({ userId: projectMember.userId });
+    return inserted.length > 0;
+  });
 }
 
 // The team's members who are not in the project yet: who can be added to it straight
@@ -562,21 +579,61 @@ export async function listMemberCandidates(
   }));
 }
 
-// Sets a member's owner/member flag and custom role in one update. Promoting to
-// owner clears the role (owners bypass roles), so callers pass roleId null there.
-// Returns false when the user is not a member of the project.
+// The API checks permissions against the target's role. SCIM only changes its own rows.
+type ExpectedMember = MemberRole | 'scim';
+
+async function canChangeMembership(
+  tx: DbExecutor,
+  projectId: number,
+  userId: string,
+  expected: ExpectedMember,
+  nextRole: MemberRole | null,
+): Promise<boolean> {
+  // Team removal holds this same lock while checking and removing project owners.
+  await tx
+    .select({ id: team.id })
+    .from(team)
+    .innerJoin(project, eq(project.teamId, team.id))
+    .where(eq(project.id, projectId))
+    .for('update', { of: team });
+  const [current] = await tx
+    .select({ role: projectMember.role, source: projectMember.source })
+    .from(projectMember)
+    .where(and(eq(projectMember.projectId, projectId), eq(projectMember.userId, userId)));
+
+  if (expected === 'scim') {
+    if (current?.source !== 'scim') return false;
+  } else {
+    if (!current) throw new HttpError(404, 'Member not found');
+    if (current.source === 'scim') throw new HttpError(409, 'This membership is managed by SCIM');
+    if (current.role !== expected) throw new HttpError(409, 'The membership changed. Try again.');
+  }
+
+  if (
+    current.role === 'owner' &&
+    nextRole !== 'owner' &&
+    (await countOwners(projectId, tx)) === 1
+  ) {
+    if (expected === 'scim') return false;
+    throw new HttpError(400, 'A project must have at least one owner');
+  }
+  return true;
+}
+
 export async function setMembership(
   projectId: number,
   userId: string,
   role: MemberRole,
   roleId: number | null,
-): Promise<boolean> {
-  const updated = await db
-    .update(projectMember)
-    .set({ role, roleId })
-    .where(and(eq(projectMember.projectId, projectId), eq(projectMember.userId, userId)))
-    .returning({ userId: projectMember.userId });
-  return updated.length > 0;
+  expected: ExpectedMember,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    if (!(await canChangeMembership(tx, projectId, userId, expected, role))) return;
+    await tx
+      .update(projectMember)
+      .set({ role, roleId })
+      .where(and(eq(projectMember.projectId, projectId), eq(projectMember.userId, userId)));
+  });
 }
 
 // Someone a private note board or Docs page can be shared with. `canAccess` is whether
@@ -647,8 +704,13 @@ export async function dropShares(
     );
 }
 
-export async function removeMember(projectId: number, userId: string): Promise<void> {
-  await db.transaction(async (tx) => {
+export async function removeMember(
+  projectId: number,
+  userId: string,
+  expected: ExpectedMember,
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    if (!(await canChangeMembership(tx, projectId, userId, expected, null))) return false;
     await tx
       .delete(projectMember)
       .where(and(eq(projectMember.projectId, projectId), eq(projectMember.userId, userId)));
@@ -661,13 +723,13 @@ export async function removeMember(projectId: number, userId: string): Promise<v
       .where(
         and(eq(projectColumn.projectId, projectId), eq(projectColumn.autoAssignUserId, userId)),
       );
+    return true;
   });
 }
 
-export async function countOwners(projectId: number): Promise<number> {
-  const rows = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(projectMember)
-    .where(and(eq(projectMember.projectId, projectId), eq(projectMember.role, 'owner')));
-  return rows[0]?.count ?? 0;
+export async function countOwners(projectId: number, executor: DbExecutor = db): Promise<number> {
+  return executor.$count(
+    projectMember,
+    and(eq(projectMember.projectId, projectId), eq(projectMember.role, 'owner')),
+  );
 }

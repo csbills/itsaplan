@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { isoDate } from '#shared/schemas';
+import { isoDate, PrioritySchema } from '#shared/schemas';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
 import { ActivityPayloadResponse } from '#shared/activity';
 import { BurnupDto } from '#modules/analytics/model';
@@ -281,7 +281,12 @@ export const LinkableInitiativeListResponse = t.Array(
 );
 
 export const InitiativeOwnerOptionListResponse = t.Array(
-  t.Object({ userId: t.String(), name: t.String(), image: t.Nullable(t.String()) }),
+  t.Object({
+    userId: t.String(),
+    name: t.String(),
+    image: t.Nullable(t.String()),
+    active: t.Boolean({ description: 'Only an active account may be made the owner.' }),
+  }),
 );
 
 export const InitiativePermissionsResponse = t.Object({
@@ -305,6 +310,7 @@ const FeedItemResponse = t.Object({
   body: t.Nullable(t.String()),
   action: t.Nullable(t.String()),
   payload: ActivityPayloadResponse,
+  internal: t.Boolean(),
   createdAt: t.String(),
   issueId: t.Nullable(t.Number()),
   issueIdentifier: t.Nullable(t.String()),
@@ -322,7 +328,7 @@ const initiativeFields = {
   description: t.Optional(t.String()),
   status: t.Optional(InitiativeStatus),
   ownerUserId: t.Optional(t.Nullable(t.String({ description: 'A person of the workspace.' }))),
-  priority: t.Optional(t.Nullable(t.String({ description: 'urgent, high, medium or low.' }))),
+  priority: t.Optional(t.Nullable(PrioritySchema)),
   startDate: t.Optional(t.Nullable(isoDate())),
   targetDate: t.Optional(t.Nullable(isoDate())),
   labelIds: t.Optional(

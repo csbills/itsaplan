@@ -1,13 +1,25 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import type { Column } from '@/lib/api/endpoints/columns';
+import type { Issue } from '@/lib/api/endpoints/issues';
 import type { Assignee, ProjectDetail } from '@/lib/api/endpoints/projects';
-import { EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
+import { displayDay, setDisplayTimezone } from './dates';
+import {
+  applyFilters,
+  EMPTY_FILTER_SET,
+  type FilterCondition,
+  type FilterSet,
+} from '@/utils/filters';
 import {
   assignableMembers,
   buildGroups,
   columnOfStateType,
+  defaultsFromFilters,
   groupIssues,
   newIssueInput,
+  orderColumns,
+  reorderStatusColumns,
+  sortIssues,
   type GroupLabels,
 } from './project';
 
@@ -53,6 +65,48 @@ describe('assignableMembers', () => {
       assignableMembers(project.assignees).map((a) => a.userId),
       ['me', 'peer'],
     );
+  });
+});
+
+describe('new issues on a filtered board', () => {
+  const today: FilterCondition = { id: 'd', field: 'dueDate', op: 'today', values: [] };
+  const mine: FilterCondition = { id: 'a', field: 'assignee', op: 'is', values: ['me'] };
+  const defaults = (set: FilterSet) => defaultsFromFilters(set, { cycles: [], initiatives: [] });
+
+  it('keeps a new issue visible when the board requires Today, even after the account day changes', () => {
+    const filters: FilterSet = { conditions: [mine], and: { conditions: [today] } };
+    const saved = defaults(filters);
+    try {
+      setDisplayTimezone('Pacific/Honolulu');
+      const first = newIssueInput(project, saved, null);
+      assert.equal(first.dueDate, displayDay());
+      assert.equal(first.assigneeUserId, 'me');
+      setDisplayTimezone('Pacific/Kiritimati');
+      const next = newIssueInput(project, saved, null);
+      assert.notEqual(next.dueDate, first.dueDate);
+      assert.equal(applyFilters([next as Issue], filters, project).length, 1);
+    } finally {
+      setDisplayTimezone('');
+    }
+  });
+
+  it('honours calendar dates and never puts an inferred due date before a selected start', () => {
+    const saved = defaults({ conditions: [today] });
+    const day = '2099-01-01';
+    assert.equal(newIssueInput(project, { ...saved, dueDate: day }, null).dueDate, day);
+    assert.equal(newIssueInput(project, { ...saved, dueDate: null }, null).dueDate, null);
+    assert.equal(newIssueInput(project, { ...saved, startDate: day }, null).dueDate, null);
+  });
+
+  it('leaves the due date open for optional Today and date ranges', () => {
+    const optional = defaults({ match: 'any', conditions: [today, mine] });
+    assert.equal(newIssueInput(project, optional, null).dueDate, null);
+    for (const op of ['overdue', 'next_3_days', 'next_7_days', 'before'] as const) {
+      const saved = defaults({
+        conditions: [{ ...today, op, values: op === 'before' ? ['2099-01-01'] : [] }],
+      });
+      assert.equal(newIssueInput(project, saved, null).dueDate, null);
+    }
   });
 });
 
@@ -167,5 +221,126 @@ describe('buildGroups by source', () => {
       buildGroups(sourced, 'source', labels, filters).map((g) => g.key),
       ['s:github', 's:portal'],
     );
+  });
+});
+
+describe('custom status order', () => {
+  const cols = [
+    { id: 1, name: 'Backlog', stateType: 'backlog', color: '#111', position: 0 },
+    { id: 2, name: 'Todo', stateType: 'unstarted', color: '#222', position: 1 },
+    { id: 3, name: 'In Progress', stateType: 'started', color: '#333', position: 2 },
+    { id: 4, name: 'Done', stateType: 'completed', color: '#444', position: 3 },
+  ] as Column[];
+
+  const orderedProject = {
+    ...project,
+    columns: cols,
+    issues: [
+      { id: 101, columnId: 1, position: 1 },
+      { id: 102, columnId: 2, position: 2 },
+      { id: 103, columnId: 3, position: 3 },
+      { id: 104, columnId: 4, position: 4 },
+    ] as Issue[],
+  } as unknown as ProjectDetail;
+
+  it('reorders status groups and ignores deleted ids while appending new states', () => {
+    assert.deepEqual(
+      buildGroups(orderedProject, 'status', labels, EMPTY_FILTER_SET, [3, 99, 2]).map((g) => g.key),
+      ['c3', 'c2', 'c1', 'c4'],
+    );
+    assert.deepEqual(
+      buildGroups(orderedProject, 'status', labels, EMPTY_FILTER_SET, []).map((g) => g.key),
+      ['c1', 'c2', 'c3', 'c4'],
+    );
+  });
+
+  it('keeps a renamed state in its custom position without changing newIssueInput default', () => {
+    const renamed = {
+      ...orderedProject,
+      columns: cols.map((c) => (c.id === 3 ? { ...c, name: 'Active' } : c)),
+    } as unknown as ProjectDetail;
+    const groups = buildGroups(renamed, 'status', labels, EMPTY_FILTER_SET, [3, 4, 1, 2]);
+    assert.deepEqual(
+      groups.map((g) => g.name),
+      ['Active', 'Done', 'Backlog', 'Todo'],
+    );
+    assert.equal(newIssueInput(renamed, {}, null).columnId, 1);
+  });
+
+  it('orders issues by status following the custom status order in both directions', () => {
+    const custom = [3, 2, 4, 1];
+    assert.deepEqual(
+      sortIssues(
+        orderedProject.issues,
+        { field: 'status', dir: 'asc' },
+        orderedProject,
+        custom,
+      ).map((i) => i.id),
+      [103, 102, 104, 101],
+    );
+    assert.deepEqual(
+      sortIssues(
+        orderedProject.issues,
+        { field: 'status', dir: 'desc' },
+        orderedProject,
+        custom,
+      ).map((i) => i.id),
+      [101, 104, 102, 103],
+    );
+  });
+
+  it('handles merged boards when sorting issues by custom status order', () => {
+    const mergedCols = [
+      { id: 1, name: 'Todo', stateType: 'unstarted', color: '#222', position: 0 },
+      { id: 11, name: 'Todo', stateType: 'unstarted', color: '#222', position: 0 },
+      { id: 2, name: 'In Progress', stateType: 'started', color: '#333', position: 1 },
+      { id: 12, name: 'In Progress', stateType: 'started', color: '#333', position: 1 },
+    ] as Column[];
+    const mergedProject = {
+      ...orderedProject,
+      columns: mergedCols,
+      issueTypes: [],
+      labels: [],
+      merged: { projects: [] },
+      issues: [
+        { id: 201, columnId: 11, position: 1 },
+        { id: 202, columnId: 12, position: 2 },
+      ] as Issue[],
+    } as unknown as ProjectDetail;
+
+    assert.deepEqual(
+      buildGroups(mergedProject, 'status', labels, EMPTY_FILTER_SET, [2, 1]).map((g) => g.key),
+      ['c2', 'c1'],
+    );
+    assert.deepEqual(
+      sortIssues(mergedProject.issues, { field: 'status', dir: 'asc' }, mergedProject, [2, 1]).map(
+        (i) => i.id,
+      ),
+      [202, 201],
+    );
+  });
+
+  it('does not mutate the input columns in orderColumns', () => {
+    const before = cols.map((c) => c.id);
+    assert.deepEqual(
+      orderColumns(cols, [4, 3]).map((c) => c.id),
+      [4, 3, 1, 2],
+    );
+    assert.deepEqual(
+      cols.map((c) => c.id),
+      before,
+    );
+  });
+
+  it('reorders status columns while keeping hidden, collapsed, and pinned columns in place', () => {
+    assert.deepEqual(reorderStatusColumns(cols, [], 3, 1), [3, 1, 2, 4]);
+    assert.deepEqual(reorderStatusColumns(cols, [3, 1, 2, 4], 3, 2), []);
+    // Moving column 4 before 3 leaves column 2 (e.g. hidden or collapsed) in its slot.
+    assert.deepEqual(reorderStatusColumns(cols, [], 4, 3), [1, 2, 4, 3]);
+    // Moving column 4 before 1 keeps column 2 between 1 and 3 rather than pushing it to the end.
+    assert.deepEqual(reorderStatusColumns(cols, [], 4, 1), [4, 1, 2, 3]);
+    // Same id or unknown id leaves the order unchanged.
+    assert.deepEqual(reorderStatusColumns(cols, [3, 1, 2, 4], 2, 2), [3, 1, 2, 4]);
+    assert.deepEqual(reorderStatusColumns(cols, [3, 1, 2, 4], 99, 2), [3, 1, 2, 4]);
   });
 });

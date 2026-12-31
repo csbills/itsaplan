@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
 import { cn } from '@/lib/utils';
-import { formatDurationShort, formatShortDate, isDueOverdue } from '@/utils/dates';
+import { formatDurationShort, formatShortDate } from '@/utils/dates';
 import { formatMinutes } from '@/utils/estimate';
 import type { DisplayProperty, PropertyKey } from '@/utils/viewSettings';
 import {
@@ -29,10 +29,13 @@ import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import StateIcon from '@/components/common/StateIcon';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
+import { useImagePreview } from '../../context/useImagePreview';
+import { IssueImagePreview } from '../shared/IssueImagePreview';
 import { IssueIdentifier } from '../shared/IssueIdentifier';
 import { IssueCardLinks } from './IssueCardLinks';
 import { IssueCardSubtasks } from './IssueCardSubtasks';
 import { useDelegateWorking } from '../../context/useDelegateWorking';
+import { useDueOverdue } from '../../hooks/useDueOverdue';
 
 // One board card's content. Which properties render is driven by `properties`.
 // onOpen opens an issue the card links to; the drag preview passes none.
@@ -49,6 +52,7 @@ export const IssueCardBody = memo(function IssueCardBody({
   properties: PropertyKey[];
   onOpen?: (id: number) => void;
 }) {
+  const preview = useImagePreview(issue);
   const t = useTranslations('workItems');
   const tFields = useTranslations('issue.fields');
   const has = (p: DisplayProperty) => properties.includes(p);
@@ -61,6 +65,7 @@ export const IssueCardBody = memo(function IssueCardBody({
   const initiative = issue.initiative ?? undefined;
   const cycle = issue.cycle ?? undefined;
   const column = maps.columnById.get(issue.columnId);
+  const overdue = useDueOverdue(issue.dueDate, column?.stateType);
   const project = has('project') ? maps.projectById.get(issue.projectId) : undefined;
   const source = has('source') ? issue.source : null;
   const leadShown = source !== null || has('id');
@@ -84,6 +89,7 @@ export const IssueCardBody = memo(function IssueCardBody({
 
   return (
     <>
+      {preview && <IssueImagePreview key={preview} src={preview} />}
       {(leadShown || (has('priority') && issue.priority)) && (
         <div
           className={cn('mb-1.5 flex items-center', leadShown ? 'justify-between' : 'justify-end')}
@@ -159,7 +165,7 @@ export const IssueCardBody = memo(function IssueCardBody({
               icon={<CalendarClock className="size-2.5" />}
               date={issue.dueDate}
               label={t('columns.dueDate')}
-              overdue={isDueOverdue(issue.dueDate, column?.stateType)}
+              overdue={overdue}
             />
           )}
           {has('type') && type && (

@@ -1,9 +1,10 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
+import { useFilterDay } from '@/hooks/useFilterDay';
 import { useShell } from '@/context/shellContext';
 import { applyFilters } from '@/utils/filters';
-import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
+import { defaultsFromFilters, statusColumns, type NewIssueDefaults } from '@/utils/project';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import { useLocalBoardSettings } from '@/hooks/useLocalBoardSettings';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
@@ -38,13 +39,18 @@ export default function ScopedBoard({
     useInitiativeOptionsQuery(project && !project.merged ? project.project.ref : null).data ?? [];
 
   const { field, id } = scope;
+  const today = useFilterDay(board.filters);
   const viewProject = useMemo(() => {
     if (!project) return null;
     const issues = project.issues.filter((issue) => issue[field]?.id === id);
-    return { ...project, issues: applyFilters(issues, board.filters, project) };
-  }, [project, field, id, board.filters]);
+    return { ...project, issues: applyFilters(issues, board.filters, project, today?.day) };
+  }, [project, field, id, board.filters, today]);
   // Across the board's projects: a column's limit counts the issues outside this scope too.
   const columnCounts = useMemo(() => countIssuesByColumn(project?.issues ?? []), [project?.issues]);
+  const displayColumns = useMemo(
+    () => (project?.columns ? statusColumns(project).map(([c]) => c) : []),
+    [project],
+  );
 
   if (!project || !viewProject) return null;
 
@@ -72,6 +78,7 @@ export default function ScopedBoard({
             onViewChange={board.changeView}
             settings={board.settings}
             onSettingsChange={board.changeSettings}
+            columns={displayColumns}
             customFields={customFields}
             issueTypes={project.issueTypes}
           />
@@ -92,6 +99,7 @@ export default function ScopedBoard({
           widthScope={widthScope}
           allIssues={project.issues}
           scoped
+          completedCycle={field === 'cycle' && defaults.cycleId == null}
         />
       </div>
     </div>

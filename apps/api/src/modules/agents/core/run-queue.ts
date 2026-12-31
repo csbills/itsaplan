@@ -22,6 +22,7 @@ import { equalJitterBackoffMs } from './helpers/backoff';
 import type { Conversation } from './conversations';
 import { emitRunsFinished } from './run-finished';
 import { runVisibleTo } from './run-visibility';
+import { readsInternalComments } from '#modules/issues/internal-comments';
 import { runThreadId } from './runtime/thread-ids';
 import { actorText } from '#modules/git/providers';
 
@@ -45,13 +46,14 @@ export function runRetryDelayMs(attempts: number): number {
 // one at a time, oldest first: a run waits while another of them holds a slot (claimed and
 // inside its lease, or waiting out a retry), and while an older one is due, which the same
 // claim takes instead. So do the runs an extension queues in one conversation of its own. The
-// runs of a schedule on no issue share a thread as well, but do not wait for each other.
+// independent starts of a schedule on no issue can run together. A follow-up after an
+// approval resumes the conversation, so it still waits its turn.
 export const runTurn = sql`NOT EXISTS (
   SELECT 1 FROM agent_run o
   WHERE o.agent_id = q.agent_id AND o.id <> q.id
     AND (o.issue_id = q.issue_id OR o.document_id = q.document_id
       OR o.initiative_id = q.initiative_id
-      OR (q.schedule_id IS NULL AND o.thread_id = q.thread_id))
+      OR ((q.schedule_id IS NULL OR q.trigger = 'approval') AND o.thread_id = q.thread_id))
     AND o.status = 'pending'
     AND ((o.started_at IS NOT NULL AND o.next_attempt_at > now())
       OR (o.next_attempt_at <= now() AND o.id < q.id))
@@ -135,6 +137,15 @@ export function rootRunOf(parentRunId: number | null | undefined) {
     : sql<number>`(SELECT coalesce(root_run_id, id) FROM agent_run WHERE id = ${parentRunId})`;
 }
 
+// Whether the run is for a person who does not read the project's internal comments.
+export async function isForOutsider(run: {
+  projectId: number;
+  requestedByUserId?: string | null;
+}): Promise<boolean> {
+  if (!run.requestedByUserId) return false;
+  return !(await readsInternalComments(run.projectId, { id: run.requestedByUserId }));
+}
+
 export async function enqueueAgentRun(
   input: {
     agentId: number;
@@ -144,10 +155,15 @@ export async function enqueueAgentRun(
     projectId: number;
     issueId: number | null;
     sourceActivityId: number | null;
+    // Whether that is an internal comment, and whether someone outside the team steers the run.
+    // Either also holds for a run whose parent it holds for.
+    internal?: boolean;
+    openOnly?: boolean;
     // Where the run comes from (see run-initiator.ts); none for the project's own work.
     requestedByUserId?: string | null;
     startedByUserId?: string | null;
     parentRunId?: number | null;
+    scheduleId?: number | null;
     // A mention in a document comment: the document and the comment, with no issue.
     documentId?: number;
     sourceDocumentCommentId?: string;
@@ -165,6 +181,15 @@ export async function enqueueAgentRun(
   executor: DbExecutor = db,
 ): Promise<number> {
   const delay = Math.max(0, Math.trunc(input.delaySeconds ?? 0));
+  const [parent] =
+    input.parentRunId == null
+      ? []
+      : await executor
+          .select({ internal: agentRun.internal, openOnly: agentRun.openOnly })
+          .from(agentRun)
+          .where(eq(agentRun.id, input.parentRunId));
+  const internal = input.internal || parent?.internal;
+  const openOnly = input.openOnly || parent?.openOnly;
   const [run] = await executor
     .insert(agentRun)
     .values({
@@ -172,9 +197,12 @@ export async function enqueueAgentRun(
       projectId: input.projectId,
       issueId: input.issueId,
       sourceActivityId: input.sourceActivityId,
+      internal,
+      openOnly,
       requestedByUserId: input.requestedByUserId,
       startedByUserId: input.startedByUserId,
       parentRunId: input.parentRunId,
+      scheduleId: input.scheduleId,
       rootRunId: rootRunOf(input.parentRunId),
       documentId: input.documentId,
       sourceDocumentCommentId: input.sourceDocumentCommentId,
@@ -188,6 +216,7 @@ export async function enqueueAgentRun(
           documentId: input.documentId,
           initiativeId: input.initiativeId,
           projectId: input.projectId,
+          openOnly: openOnly || (await isForOutsider(input)),
         }),
       continuesThread: input.conversation?.continues ?? false,
       trigger: input.trigger ?? (input.sourceActivityId == null ? 'delegation' : 'mention'),
@@ -212,6 +241,7 @@ export interface ClaimedRun {
   // The source comment id when the run was triggered by a mention, null for a
   // delegation. The poller frames the task differently for each.
   sourceActivityId: number | null;
+  internal: boolean;
   // The run's project and the agent's bot user, read inline so the poller can run it
   // without a second query.
   projectId: number;
@@ -323,6 +353,7 @@ export async function claimDueRuns(): Promise<ClaimedRun[]> {
         r.continues_thread AS "continuesThread",
         r.attempts,
         r.source_activity_id AS "sourceActivityId",
+        r.internal,
         r.document_id AS "documentId",
         r.source_document_comment_id AS "sourceDocumentCommentId",
         r.initiative_id AS "initiativeId",
@@ -474,17 +505,35 @@ async function loadThreadContext(sourceActivityId: number | null): Promise<strin
     .join('\n\n');
 }
 
-// True once the run is no longer waiting or at work: canceled, or deleted with its issue.
-export async function runEnded(id: number): Promise<boolean> {
+// Cancellation, deletion or a new claim ends the current attempt.
+export async function runEnded(id: number, attempt: number): Promise<boolean> {
   const [row] = await db
-    .select({ status: agentRun.status })
+    .select({ id: agentRun.id })
     .from(agentRun)
-    .where(eq(agentRun.id, id));
-  return row?.status !== 'pending';
+    .where(pendingAttempt(id, attempt));
+  return !row;
 }
 
-// A run canceled while it was in flight keeps that outcome: each of these writes only
-// where the row is still 'pending'.
+// A slow attempt must not finish or reschedule a run another replica has reclaimed.
+function pendingAttempt(id: number, attempt?: number) {
+  return and(
+    eq(agentRun.id, id),
+    eq(agentRun.status, 'pending'),
+    attempt == null
+      ? undefined
+      : and(eq(agentRun.attempts, attempt), isNotNull(agentRun.claimedAt)),
+  );
+}
+
+// Only a run whose model has opted in needs the extra lease time.
+export async function reserveModelWait(id: number, attempt: number, seconds: number) {
+  const [row] = await db
+    .update(agentRun)
+    .set({ nextAttemptAt: sql`${agentRun.nextAttemptAt} + make_interval(secs => ${seconds})` })
+    .where(and(pendingAttempt(id, attempt), gt(agentRun.nextAttemptAt, sql`now()`)))
+    .returning({ id: agentRun.id });
+  return row != null;
+}
 
 // `usage` is what the last model call of the run read and wrote. Null where the model
 // reports none, which the run history shows as a dash.
@@ -492,6 +541,7 @@ export async function markRunSuccess(
   id: number,
   output: string,
   usage: { inputTokens: number; outputTokens: number } | null,
+  attempt?: number,
 ): Promise<boolean> {
   const rows = await db
     .update(agentRun)
@@ -504,13 +554,18 @@ export async function markRunSuccess(
       outputTokens: usage?.outputTokens ?? null,
       finishedAt: new Date(),
     })
-    .where(and(eq(agentRun.id, id), eq(agentRun.status, 'pending')))
+    .where(pendingAttempt(id, attempt))
     .returning({ id: agentRun.id });
   await emitRunsFinished(rows.map((row) => row.id));
   return rows.length > 0;
 }
 
-export async function scheduleRunRetry(id: number, delayMs: number, error: string): Promise<void> {
+export async function scheduleRunRetry(
+  id: number,
+  delayMs: number,
+  error: string,
+  attempt?: number,
+): Promise<void> {
   const delaySeconds = Math.max(1, Math.ceil(delayMs / 1000));
   await db
     .update(agentRun)
@@ -521,10 +576,15 @@ export async function scheduleRunRetry(id: number, delayMs: number, error: strin
       nextAttemptAt: sql`now() + make_interval(secs => ${delaySeconds})`,
       lastError: limitError(error),
     })
-    .where(and(eq(agentRun.id, id), eq(agentRun.status, 'pending')));
+    .where(pendingAttempt(id, attempt));
 }
 
-export async function markRunFailed(id: number, error: string, output?: string): Promise<boolean> {
+export async function markRunFailed(
+  id: number,
+  error: string,
+  output?: string,
+  attempt?: number,
+): Promise<boolean> {
   const rows = await db
     .update(agentRun)
     .set({
@@ -534,7 +594,7 @@ export async function markRunFailed(id: number, error: string, output?: string):
       ...(output ? { output: await limitAnswer(output) } : {}),
       finishedAt: new Date(),
     })
-    .where(and(eq(agentRun.id, id), eq(agentRun.status, 'pending')))
+    .where(pendingAttempt(id, attempt))
     .returning({ id: agentRun.id });
   await emitRunsFinished(rows.map((row) => row.id));
   return rows.length > 0;

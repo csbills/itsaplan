@@ -30,6 +30,10 @@
       "label": "Funções do sistema",
       "description": "Funções padrão disponíveis para todas as equipes desta instância."
     },
+    "problems": {
+      "label": "Problemas",
+      "description": "O que na configuração desta instância a coloca em risco, e como corrigir cada item."
+    },
     "general": {
       "label": "Geral",
       "description": "Configurações que valem para todos os workspaces desta instância."
@@ -286,7 +290,7 @@
     },
     "documentTemplates": {
       "title": "Modelos",
-      "description": "Páginas e blocos prontos para os seus documentos",
+      "description": "Páginas e blocos prontos para os seus documentos.",
       "pages": "Modelos de página",
       "pagesText": "Os modelos são páginas prontas para começar, como uma ata de reunião ou um resumo do projeto.",
       "pagesPlans": "No It's a Plan Pro nos planos Team e Pro, e no It's a Plan Cloud em qualquer plano.",

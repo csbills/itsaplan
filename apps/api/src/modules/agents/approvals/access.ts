@@ -12,29 +12,27 @@ import { and, eq, exists, inArray, isNull, notInArray, or, sql, type SQL } from 
 import { getMcpApp } from '#mcp/app-ref';
 import { routeTools } from '#mcp/generate';
 import { getProjectAccess, getTeamAccess, projectAccesses } from '#shared/access';
-import { hasPermission, WORK_ITEM_SECTIONS, type PermissionResource } from '#shared/permissions';
+import { hasPermission, needsWorkItems } from '#shared/permissions';
+import { internalCommentProjects } from '#modules/issues/internal-comments';
 import { runsTeam, type TeamStanding } from '#modules/teams/service';
 import { projectGrants } from '#modules/workspaces/service';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
 import type { ProjectAccess } from '#shared/workspace-roles';
 import { runVisibleTo } from '../core/run-visibility';
 import { isAgentUser } from '../core/service';
-import { approvalExtension } from './extension';
 
 // Who reads a request and who decides on it. It is read by the person it waits for, the person
 // the agent worked for, both while they still reach its project, and whoever runs the team or
 // owns the project; all of them but the second decide. A request on work items is closed to a
 // person who does not read them. An agent never decides.
 
-const WORK_ITEMS: PermissionResource[] = ['work_items', ...WORK_ITEM_SECTIONS];
-
 function workItemActions(): string[] {
-  const resources = [...WORK_ITEMS, ...(approvalExtension().workItemResources ?? [])];
-  const actions = routeTools(getMcpApp())
-    .filter(({ permission }) => permission && resources.includes(permission[0]))
+  return routeTools(getMcpApp())
+    .filter(({ permission }) => {
+      const resource = permission?.[0];
+      return resource && (resource === 'work_items' || needsWorkItems(resource));
+    })
     .map(({ name }) => name);
-  // Its permission is on states, and it moves or deletes the work items of one.
-  return [...actions, 'delete_column'];
 }
 
 export const isOnWorkItems = (request: { action: string; issueId: number | null }) =>
@@ -113,16 +111,18 @@ export interface DeciderReach {
   // The projects where they read work items, and the teams of those.
   workItemProjectIds: Set<number>;
   workItemTeamIds: Set<number>;
+  internalCommentProjectIds: Set<number>;
 }
 
 export async function deciderReach(userId: string): Promise<DeciderReach> {
   const grants = await projectGrants(userId);
-  const [memberships, accesses] = await Promise.all([
+  const [memberships, accesses, internalProjectIds] = await Promise.all([
     db
       .select({ id: teamMember.teamId, role: teamMember.role })
       .from(teamMember)
       .where(eq(teamMember.userId, userId)),
     projectAccesses(userId, { includeArchived: true, grants }),
+    internalCommentProjects(userId),
   ]);
   const run = memberships.filter(({ role }) => runsTeam(role as TeamStanding));
   const workItemProjectIds = [...accesses]
@@ -143,6 +143,7 @@ export async function deciderReach(userId: string): Promise<DeciderReach> {
     reachedProjectIds: new Set(accesses.keys()),
     workItemProjectIds: new Set(workItemProjectIds),
     workItemTeamIds: new Set(workItemTeams.map(({ id }) => id)),
+    internalCommentProjectIds: new Set(internalProjectIds),
   };
 }
 
@@ -155,6 +156,15 @@ export function readsItemsOf(
   return projectId == null
     ? reach.workItemTeamIds.has(teamId)
     : reach.workItemProjectIds.has(projectId);
+}
+
+// Whether the person reads the internal comments and files where the request is.
+export function readsInternalOf(
+  reach: DeciderReach,
+  { teamId, projectId }: { teamId: number; projectId: number | null },
+): boolean {
+  if (reach.teamIds.has(teamId)) return true;
+  return projectId != null && reach.internalCommentProjectIds.has(projectId);
 }
 
 export function decidesOn(

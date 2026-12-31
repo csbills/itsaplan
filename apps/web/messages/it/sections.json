@@ -30,6 +30,10 @@
       "label": "Ruoli di sistema",
       "description": "Ruoli predefiniti disponibili per ogni squadra su questa istanza."
     },
+    "problems": {
+      "label": "Problemi",
+      "description": "Ciò che nella configurazione di questa istanza la mette a rischio, e come correggere ogni punto."
+    },
     "general": {
       "label": "Generale",
       "description": "Impostazioni che si applicano a ogni workspace su questa istanza."
@@ -286,7 +290,7 @@
     },
     "documentTemplates": {
       "title": "Modelli",
-      "description": "Pagine e blocchi pronti per i tuoi documenti",
+      "description": "Pagine e blocchi pronti per i tuoi documenti.",
       "pages": "Modelli di pagina",
       "pagesText": "I modelli sono pagine già pronte da cui partire, come le note della riunione o un brief di progetto.",
       "pagesPlans": "In It's a Plan Pro con i piani Team e Pro, e in It's a Plan Cloud con qualsiasi piano.",

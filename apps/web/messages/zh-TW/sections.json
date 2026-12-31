@@ -30,6 +30,10 @@
       "label": "系統角色",
       "description": "執行個體中所有團隊都可使用的預設角色。"
     },
+    "problems": {
+      "label": "問題",
+      "description": "本執行個體設定中帶來風險的項目，以及每一項的修正方法。"
+    },
     "general": {
       "label": "一般",
       "description": "適用於本執行個體所有工作區的設定。"
@@ -286,7 +290,7 @@
     },
     "documentTemplates": {
       "title": "範本",
-      "description": "可直接用於文件的現成頁面和區塊",
+      "description": "可直接用於文件的現成頁面和區塊。",
       "pages": "頁面範本",
       "pagesText": "範本是現成的起始頁面，例如會議紀錄或專案簡介。",
       "pagesPlans": "It's a Plan Pro 的 Team 和 Pro 方案，以及 It's a Plan Cloud 的所有方案中可用。",

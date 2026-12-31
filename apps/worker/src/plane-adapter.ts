@@ -20,6 +20,7 @@ import type {
   CanonicalComment,
   CanonicalAttachment,
 } from './canonical';
+import { dayIn } from './source-day';
 
 // The concrete SourceReader for Plane (docs/dev/plane-import-source-notes.md is
 // the spec this file follows). Base URL, workspace slug and API key come from
@@ -280,6 +281,9 @@ export class PlaneReader implements SourceReader {
       end_date: string | null;
       description?: string;
     }>('/cycles/');
+    // Plane keeps a cycle's days as moments of the project's time zone.
+    const { timezone } = await this.getJson<{ timezone?: string }>('/');
+    const dayOf = (moment: string) => (timezone ? dayIn(timezone, moment) : moment.slice(0, 10));
     for (const c of rows) {
       if (c.start_date && c.end_date) continue;
       this.log?.warn(
@@ -287,15 +291,13 @@ export class PlaneReader implements SourceReader {
         { once: true },
       );
     }
-    // Cycles carry full timestamps, not dates; itsaplan's cycle.startDate/
-    // endDate are date-only so the time of day is dropped here.
     return rows
       .filter((c) => c.start_date && c.end_date)
       .map((c) => ({
         sourceId: c.id,
         name: c.name,
-        startDate: dateOnly(c.start_date!),
-        endDate: dateOnly(c.end_date!),
+        startDate: dayOf(c.start_date!),
+        endDate: dayOf(c.end_date!),
         goal: c.description || undefined,
       }));
   }
@@ -342,10 +344,11 @@ export class PlaneReader implements SourceReader {
         if (Array.isArray(targetIds)) targetIds.forEach(() => this.log?.warn(text));
         return [];
       }
-      return targetIds.map((targetIssueSourceId) => ({
+      const isInward = planeKind === 'blocked_by';
+      return targetIds.map((relatedId) => ({
         kind,
-        sourceIssueSourceId: issueSourceId,
-        targetIssueSourceId,
+        sourceIssueSourceId: isInward ? relatedId : issueSourceId,
+        targetIssueSourceId: isInward ? issueSourceId : relatedId,
       }));
     });
   }
@@ -473,10 +476,6 @@ function memberName(m: PlaneMember): string {
   return m.display_name || [m.first_name, m.last_name].filter(Boolean).join(' ') || m.email;
 }
 
-function dateOnly(isoTimestamp: string): string {
-  return isoTimestamp.slice(0, 10);
-}
-
 // Plane's work-item shape. title/cycle/parent/due-date field names below are a
 // best-effort reading (name / cycle_id / parent_id / target_date) — the notes
 // file confirms description_html, state, assignees and labels live but does
@@ -515,7 +514,7 @@ function mapWorkItem(raw: PlaneWorkItem): CanonicalIssue {
     labelSourceIds: (raw.labels ?? []).map((l) => (typeof l === 'string' ? l : l.id)),
     cycleSourceId: raw.cycle_id ?? raw.cycle ?? null,
     parentSourceId: raw.parent_id ?? raw.parent ?? null,
-    priority: raw.priority ?? null,
+    priority: raw.priority === 'none' ? null : (raw.priority ?? null),
     startDate: raw.start_date ?? null,
     dueDate: raw.target_date ?? raw.due_date ?? null,
     // Custom fields are not read by this adapter: Plane scopes them to a work

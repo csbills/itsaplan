@@ -111,6 +111,11 @@ or on the request body is checked in the handler or the service.
   sets `sharingTeamsOnly` and the chosen teams. While any of them closes a project, its links
   answer 404 and a new link gets 403. Revoking still works. The tokens stay, so the same links open
   when sharing is on again.
+- A shared view, its issue links and its calendar feed evaluate rolling due dates on each request
+  using the same UTC day. Readers cannot change the time zone to see other issues. Inside the app,
+  a saved view uses the reader's account time zone. Overdue means an open issue due before today. The
+  next 3 or 7 days start tomorrow and include the final day. Issues without a due date match none of
+  these filters.
 - **Personal workspaces:** no route creates a workspace. While a build allows them
   (`setPersonalWorkspaces`, off by default) and `personalWorkspaces` is on in the auth settings (the
   default), a person who owns none gets one at sign-up, or on the next request through
@@ -120,14 +125,14 @@ or on the request body is checked in the handler or the service.
   never owns one.
 - **Account deletion** (`deleteAccount`): god and the instance's SCIM provider delete an account.
   There is no self-delete, and the instance owner cannot be deleted. A workspace the account owned
-  is deleted with all its teams while it holds no project, AI agent, initiative or Docs page. Any
-  other passes to the instance owner. No core route changes a workspace's owner otherwise. In every
+  is deleted with all its teams while it holds no project, AI agent, initiative, Docs page or shared
+  skill. Any other passes to the instance owner. No core route changes a workspace's owner otherwise. In every
   workspace, the teams and projects the account owned alone pass to the workspace's owner
   (`releaseWorkspaces` in `modules/teams/service.ts`).
 - **Workspace deletion** (`DELETE /workspaces/:workspaceId`, `workspaceDeletion` in
   `modules/workspaces/service.ts`): the owner deletes a workspace that has no initiative and whose
-  teams hold no project and no AI agent. Any other answers 409. Its Docs pages are deleted with it,
-  private ones included.
+  teams hold no project and no AI agent. Any other answers 409. Deletion removes all skills and
+  Docs pages, including private pages.
 - **Team deletion** (`DELETE /teams/:teamId`): a team owner deletes a team that holds no project
   and no AI agent. The workspace's owner deletes it with its Docs pages, private ones included. For
   any other team owner, a team with a Docs page answers 409.
@@ -242,6 +247,13 @@ answers 400.
 - `memberAdmin: ["members_manage", "<action>"]` passes on the role matrix, or for an owner or
   manager of the team without a `project_member` row. List, candidates, add and assign a role use
   it. Nobody changes their own role (400).
+- **Add from the team:** a `project_member` row stands on a `team_member` row in the owning team.
+  The add checks the team row again and inserts the project row under the row lock on `team` that
+  removing a member, leaving, `dropWorkspaceMemberships` and SCIM's `dropUnusedTeamMembership`
+  take. An add that overlaps one of them answers 400 once the person is out of the team. SCIM
+  checks that no project row is left in the team under the same lock, so it keeps the team row
+  when the add got in first. SCIM's own grant, accepting an invite, and joining through a join
+  request or auto-join write the team row and the project row under that lock too.
 - `memberSelfOrAdmin` is on the two other `:userId` routes, describe and remove. A member acts on
   their own row, leaving the project or saying what they do in it, with no member permission.
   Anyone else needs what `memberAdmin` asks for.

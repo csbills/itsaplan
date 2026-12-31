@@ -7,6 +7,9 @@ export type PermissionAction = 'create' | 'edit' | 'read' | 'delete';
 
 export type PermissionResource =
   | 'work_items'
+  | 'comments'
+  | 'internal_comments'
+  | 'attachments'
   | 'initiatives'
   | 'global_initiatives'
   | 'cycles'
@@ -73,6 +76,11 @@ export interface RoleUsage {
 export interface PermissionCatalogResource {
   key: PermissionResource;
   actions: PermissionAction[];
+  // It is closed to a person who reads no work items.
+  needsWorkItems: boolean;
+  // What a role saved before the resource existed holds of it: each action together with the
+  // work_items action named here.
+  fromWorkItems?: Partial<Record<PermissionAction, PermissionAction>>;
   // Set on a resource a build adds: where it is listed, and what a role that holds nothing of
   // it yet holds.
   after?: PermissionResource;

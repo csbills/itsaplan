@@ -10,7 +10,8 @@ import {
 } from '#modules/git/model';
 import { AgentTraceDetailResponse } from '#modules/agents/core/model';
 import { PG_INT_MAX } from '#shared/lib';
-import { instantQuery, isoDate, idListQuery } from '#shared/schemas';
+import { instantQuery, isoDate, idListQuery, PRIORITIES, PrioritySchema } from '#shared/schemas';
+import { orderedIdsField } from '#shared/reorder';
 
 // Ceiling of every markdown text written on an issue: the description, a comment
 // and a custom field value. Each of them is scanned for mentions.
@@ -302,7 +303,7 @@ export const ChecklistItemContentSchema = t.String({
 // A reorder sends the ids in their new order. The route ignores an id outside the
 // parent in the path. An id the caller omits keeps its position after the listed ones.
 export const OrderedIdsSchema = t.Object({
-  orderedIds: t.Array(t.Integer(), { minItems: 1 }),
+  orderedIds: orderedIdsField,
 });
 
 export const checklistParams = t.Object({ checklistId: t.Numeric() });
@@ -359,7 +360,9 @@ export const IssueWithFieldsResponse = t.Composite([
 export const BoardIssueResponse = t.Composite([
   t.Omit(IssueResponse, ['description']),
   t.Object({
+    initiativeLabelIds: t.Optional(t.Array(t.Number())),
     links: t.Array(BoardIssueLinkResponse),
+    imagePreviewUrl: t.Optional(t.String()),
     // How many subtasks the issue has, archived ones included — the board lists
     // only active issues, so it cannot count them from the payload itself.
     subtaskCount: t.Number(),
@@ -457,6 +460,9 @@ export const FeedItemResponse = t.Object({
   actorName: t.Nullable(t.String()),
   actorSource: ActorSourceResponse,
   body: t.Nullable(t.String()),
+  internal: t.Boolean({
+    description: 'An internal comment, or a change-log entry about one: clients do not see it.',
+  }),
   action: t.Nullable(t.String()),
   payload: ActivityPayloadResponse,
   createdAt: t.String(),
@@ -550,7 +556,9 @@ export const createIssueBody = t.Object({
   cycleId: t.Optional(
     t.Nullable(
       t.Integer({
-        description: 'Cycle id from list_cycles. A completed cycle is refused.',
+        description:
+          'Cycle id from list_cycles. A completed cycle is refused, unless it was created ' +
+          'after its end date: it then records the issue from its start, in this column.',
       }),
     ),
   ),
@@ -585,7 +593,7 @@ export const createIssueBody = t.Object({
       description: 'Plain text or markdown.',
     }),
   ),
-  priority: t.Optional(t.Nullable(t.String({ description: 'urgent, high, medium or low.' }))),
+  priority: t.Optional(t.Nullable(PrioritySchema)),
   estimatePoints: t.Optional(EstimatePointsSchema),
   estimateMinutes: t.Optional(EstimateMinutesSchema),
   startDate: t.Optional(t.Nullable(isoDate())),
@@ -700,7 +708,12 @@ export const listIssuesQuery = t.Object({
   parentId: t.Optional(t.Numeric({ description: 'Lists the subtasks of this issue.' })),
   assigneeUserId: t.Optional(t.String()),
   delegateUserId: t.Optional(t.String()),
-  priority: t.Optional(t.String()),
+  priority: t.Optional(
+    t.String({
+      pattern: `^(${PRIORITIES.join('|')})?$`,
+      description: 'urgent, high, medium or low. Empty for any.',
+    }),
+  ),
   ids: t.Optional(t.String({ description: 'Comma-separated issue ids. Lists only these.' })),
   labelIds: t.Optional(
     t.String({ description: 'Comma-separated label ids. The issue must have all of them.' }),
@@ -841,7 +854,10 @@ export const updateIssueBody = t.Object({
   cycleId: t.Optional(
     t.Nullable(
       t.Integer({
-        description: 'Cycle id from list_cycles, or null to remove. A completed cycle is refused.',
+        description:
+          'Cycle id from list_cycles, or null to remove. A completed cycle is refused, unless ' +
+          'it was created after its end date: it then records the issue from its start, in the ' +
+          'column the issue is in after this update.',
       }),
     ),
   ),
@@ -860,7 +876,7 @@ export const updateIssueBody = t.Object({
         'For a description-only update, write only if the stored description matches this text. Otherwise return the current issue unchanged.',
     }),
   ),
-  priority: t.Optional(t.Nullable(t.String({ description: 'urgent, high, medium or low.' }))),
+  priority: t.Optional(t.Nullable(PrioritySchema)),
   estimatePoints: t.Optional(EstimatePointsSchema),
   estimateMinutes: t.Optional(EstimateMinutesSchema),
   startDate: t.Optional(t.Nullable(isoDate())),
@@ -942,6 +958,13 @@ const commentText = t.String({
 export const createCommentBody = t.Object({
   body: commentText,
   replyToId: t.Optional(t.Number({ description: 'Reply to this comment of the same issue.' })),
+  internal: t.Optional(
+    t.Boolean({
+      description:
+        'Show the comment only to the people and agents who read internal comments. It cannot ' +
+        'be changed later. A reply to an internal comment is always internal.',
+    }),
+  ),
 });
 
 export const updateCommentBody = t.Object({

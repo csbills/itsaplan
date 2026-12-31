@@ -8,18 +8,21 @@ import { useSidebarFlyoutSide } from '@/hooks/useSidebarSide';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 // A space, a place or a tool on the rail: its icon, named by its tooltip, a count when it has one,
-// and a dot while something works in it. With `href` it is a link; hovering it plays its icon. The
-// tools at the foot of the rail are `small`. A button passes the rest of its props on, so it can
-// open a popover; `hideTooltip` keeps the tooltip off while what it opened is showing. Each time
-// `play` turns on, the icon plays once, as on hover.
+// a dot while something works in it, and a red or yellow dot while something there needs attention
+// (`alert`). With `href` it is a link, opened in a new tab when `external`; hovering it plays its
+// icon. The tools at the foot of the rail are `small`. A button passes the rest of its props on, so
+// it can open a popover; `hideTooltip` keeps the tooltip off while what it opened is showing. Each
+// time `play` turns on, the icon plays once, as on hover.
 export default function SidebarRailButton({
   icon: Icon,
   label,
   active,
   href,
+  external = false,
   onClick,
   badge,
   live = false,
+  alert,
   small = false,
   hideTooltip = false,
   play = false,
@@ -30,9 +33,11 @@ export default function SidebarRailButton({
   label: string;
   active: boolean;
   href?: string;
+  external?: boolean;
   onClick?: () => void;
   badge?: number;
   live?: boolean;
+  alert?: 'critical' | 'warning';
   small?: boolean;
   hideTooltip?: boolean;
   play?: boolean;
@@ -63,6 +68,15 @@ export default function SidebarRailButton({
           className="absolute end-1 top-1 size-2 rounded-full bg-emerald-500 ring-2 ring-sidebar"
         />
       )}
+      {alert && (
+        <span
+          aria-hidden
+          className={cn(
+            'absolute end-1 top-1 size-2 rounded-full ring-2 ring-sidebar',
+            alert === 'critical' ? 'bg-destructive' : 'bg-warning',
+          )}
+        />
+      )}
     </>
   );
 
@@ -72,6 +86,7 @@ export default function SidebarRailButton({
         {href ? (
           <Link
             href={href}
+            {...(external && { target: '_blank', rel: 'noreferrer' })}
             onClick={onClick}
             aria-label={label}
             aria-current={active ? 'page' : undefined}

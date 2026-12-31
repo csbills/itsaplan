@@ -11,6 +11,7 @@ import { useStableCallback } from '@/hooks/useStableCallback';
 import { useBoardsQuery } from '@/services/boards.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { canManageSources } from '@/utils/projectSources';
+import { statusColumns } from '@/utils/project';
 import { countIssuesByColumn } from './utils/wipLimit';
 import {
   restoreHiddenSections,
@@ -71,6 +72,10 @@ export default function WorkItemsPage() {
   // From the unfiltered project, so a column's WIP limit is measured against every
   // issue in it rather than the ones the active filters leave on screen.
   const columnCounts = useMemo(() => countIssuesByColumn(project?.issues ?? []), [project?.issues]);
+  const displayColumns = useMemo(
+    () => (project?.columns ? statusColumns(project).map(([c]) => c) : []),
+    [project],
+  );
 
   const changeSettings = useStableCallback((next: ViewSettings) =>
     editor.changeSettings(restoreHiddenSections(next, editor.settings, features)),
@@ -93,6 +98,12 @@ export default function WorkItemsPage() {
     ? canManageSources(board, workspaces)
     : !editor.activeView || editor.activeView.isPrivate || can('views', 'edit');
 
+  function saveView() {
+    if (!canSaveView || editor.saving) return;
+    // The mutation cache shows the error. Keep the draft available for another try.
+    void editor.saveEdits().catch(() => {});
+  }
+
   const viewProps = {
     project: filteredProject,
     filters: editor.effectiveFilters,
@@ -110,11 +121,12 @@ export default function WorkItemsPage() {
     onViewChange: editor.changeView,
     settings,
     onSettingsChange: changeSettings,
+    columns: displayColumns,
     customFields,
     issueTypes: project.issueTypes,
   };
 
-  const filterControl = (
+  const filterButton = (
     <FilterMenuButton
       filters={editor.filters}
       onChange={editor.changeFilters}
@@ -122,7 +134,16 @@ export default function WorkItemsPage() {
       customFields={customFields}
     />
   );
-  const displayControl = <DisplayPopover {...displayProps} />;
+  const filterControl = (
+    <div className="contents" inert={editor.saving}>
+      {filterButton}
+    </div>
+  );
+  const displayControl = (
+    <div className="contents" inert={editor.saving}>
+      <DisplayPopover {...displayProps} />
+    </div>
+  );
 
   return (
     <>
@@ -158,7 +179,7 @@ export default function WorkItemsPage() {
           appears only after Edit view or New view, and Save is the one write:
           it updates the active view or creates one from the live state. */}
       {(editor.editing || editor.showFilters) && (
-        <div className="border-b">
+        <div className="border-b" inert={editor.saving} aria-busy={editor.saving}>
           {editor.editing && (
             <div className="flex items-center gap-2 px-3 py-2">
               <ViewIconPicker icon={editor.draftIcon} onChange={editor.setDraftIcon} />
@@ -167,11 +188,9 @@ export default function WorkItemsPage() {
                 placeholder={t('viewNamePlaceholder')}
                 autoFocus
                 onChange={(e) => editor.setDraftName(e.target.value)}
-                onKeyDown={(e) =>
-                  e.key === 'Enter' &&
-                  (editor.activeView || editor.draftName.trim()) &&
-                  void editor.saveEdits()
-                }
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) saveView();
+                }}
                 className="h-8 flex-1 border-0 bg-transparent px-1 text-sm font-medium shadow-none focus-visible:ring-0"
               />
               {/* A private view can be added to the project later; a project's view never
@@ -194,8 +213,8 @@ export default function WorkItemsPage() {
               {canSaveView && (
                 <Button
                   size="sm"
-                  disabled={!editor.activeView && !editor.draftName.trim()}
-                  onClick={() => void editor.saveEdits()}
+                  disabled={editor.saving || (!editor.activeView && !editor.draftName.trim())}
+                  onClick={saveView}
                 >
                   {tCommon('save')}
                 </Button>

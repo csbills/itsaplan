@@ -34,7 +34,7 @@ export interface AgentSchedule {
   lastRunStatus: AgentRunStatus | null;
   pendingRuns: number;
   // False when the agent's runner is scoped to another member, who alone may run or
-  // stop it.
+  // stop it, or when the agent was detached from the project.
   canTrigger: boolean;
   // False for a schedule set up by a build whose type or options this instance lacks:
   // kept as it is, it starts no run and can only be deleted.
@@ -61,7 +61,7 @@ export interface AgentScheduleRun {
   id: number;
   status: AgentRunStatus;
   executionState: AgentRun['executionState'];
-  trigger: 'schedule' | 'manual' | 'status' | 'event';
+  trigger: 'schedule' | 'manual' | 'status' | 'event' | 'approval';
   prompt: string;
   attempts: number;
   lastError: string | null;

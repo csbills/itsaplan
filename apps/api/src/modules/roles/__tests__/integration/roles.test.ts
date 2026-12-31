@@ -4,7 +4,13 @@ import { eq } from 'drizzle-orm';
 import { api, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
-import { PERMISSION_RESOURCES, PERMISSION_ACTIONS, resourceActions } from '#shared/permissions';
+import {
+  PERMISSION_RESOURCES,
+  PERMISSION_ACTIONS,
+  fromWorkItems,
+  needsWorkItems,
+  resourceActions,
+} from '#shared/permissions';
 import { createAgent, setAgentProjectRole } from '#tests/helpers/agents';
 
 // Integration coverage for the roles feature: the static permission catalog, the
@@ -67,7 +73,12 @@ describe('roles', () => {
 
       expect(res.status).toBe(200);
       expect(res.data?.resources).toEqual(
-        PERMISSION_RESOURCES.map((key) => ({ key, actions: [...resourceActions(key)] })),
+        PERMISSION_RESOURCES.map((key) => ({
+          key,
+          actions: [...resourceActions(key)],
+          needsWorkItems: needsWorkItems(key),
+          fromWorkItems: fromWorkItems(key),
+        })),
       );
       expect(res.data?.actions).toEqual([...PERMISSION_ACTIONS]);
     });
@@ -237,6 +248,7 @@ describe('roles', () => {
         name: 'Narrow',
         permissions: {
           members_invite: { read: true, create: true, delete: true },
+          work_items: { read: true },
           workflow_config: { read: true, edit: true },
           repositories: { edit: true },
         },
@@ -244,7 +256,7 @@ describe('roles', () => {
       expect(narrow.status).toBe(201);
     });
 
-    it('refuses the sections of work items without reading work items', async () => {
+    it('refuses what needs work items without reading them', async () => {
       const owner = await setupOwner();
       const roles = owner.api.teams({ teamId: owner.teamId }).roles;
       const read = { read: true };
@@ -253,12 +265,15 @@ describe('roles', () => {
         team_cycles: { create: true },
         dashboards: read,
         views: { read: true, create: true, edit: true },
+        labels: read,
+        states: read,
+        webhooks: read,
       };
 
       const alone = await roles.post({ name: 'Planner', permissions: sections });
       expect(alone.status).toBe(400);
       expect((alone.error!.value as { error: string }).error).toEndWith(
-        'Fix: cycles, team_cycles, dashboards, views',
+        'Fix: cycles, team_cycles, dashboards, views, states, webhooks',
       );
 
       const permissions = { work_items: read, ...sections };
@@ -347,6 +362,46 @@ describe('roles', () => {
 
       expect(res.status).toBe(200);
       expect(res.data).toMatchObject({ id: roleId, name: 'Reviewer' });
+    });
+
+    it('keeps the rights held together with work_items that a client does not send', async () => {
+      const owner = await setupOwner();
+      const roleId = await makeRole(owner);
+      const role = owner.api.teams({ teamId: owner.teamId }).roles({ roleId });
+      const work_items = { read: true, create: true, edit: true };
+      await role.patch({
+        permissions: { work_items, comments: { create: true }, internal_comments: {} },
+      });
+
+      const saved = await role.patch({ permissions: { work_items, documents: { read: true } } });
+      expect(saved.data?.permissions).toMatchObject({
+        documents: { read: true },
+        comments: { create: true },
+        internal_comments: { read: false, create: false },
+      });
+
+      // One follows the work_items action it comes from once a save changes that.
+      const lowered = await role.patch({ permissions: { work_items: { read: true } } });
+      expect(lowered.data?.permissions.comments.create).toBe(false);
+      const raised = await role.patch({ permissions: { work_items } });
+      expect(raised.data?.permissions.comments.create).toBe(true);
+
+      const none = { create: false, edit: false, delete: false };
+      await role.patch({ permissions: { work_items, attachments: {} } });
+      const deleting = await role.patch({
+        permissions: { work_items: { ...work_items, delete: true } },
+      });
+      expect(deleting.data?.permissions.attachments).toMatchObject(none);
+
+      const reader = { work_items: { read: true }, comments: { create: true } };
+      await role.patch({ permissions: reader });
+      const kept = await role.patch({ permissions: { work_items: { read: true } } });
+      expect(kept.data?.permissions.comments.create).toBe(true);
+      for (const permissions of [{ documents: { read: true } }, null]) {
+        await role.patch({ permissions: reader });
+        const cleared = await role.patch({ permissions });
+        expect(cleared.data?.permissions.comments.create).toBe(false);
+      }
     });
 
     it('replaces the permission matrix, sanitizing input', async () => {

@@ -54,12 +54,19 @@ export default function TableView({
   newIssueDefaults,
   columnCounts,
   readOnly,
+  scoped,
   widthScope,
 }: TableViewProps) {
   const groupLabels = useGroupLabels();
   const { can } = usePermissions();
   const cellsReadOnly = !!readOnly || !can('work_items', 'edit');
-  const reorder = useIssueReorder({ project, sort: settings.sort, columnCounts, readOnly });
+  const reorder = useIssueReorder({
+    project,
+    sort: settings.sort,
+    columnCounts,
+    statusOrder: settings.statusOrder,
+    readOnly,
+  });
   const quickCreate = useQuickCreate(project, onAddIssue);
   const canCreate = !readOnly && can('work_items', 'create');
   const canAddTo = (assign: GroupAssign | null) =>
@@ -74,9 +81,11 @@ export default function TableView({
   const grouped = settings.group !== 'none';
   const subgrouped = grouped && settings.subgroup !== 'none';
   const separate = subgrouped && settings.separateGroups;
-  const sorted = sortIssues(project.issues, settings.sort, project);
-  const groups = buildGroups(project, settings.group, groupLabels, filters);
-  const subGroups = subgrouped ? buildGroups(project, settings.subgroup, groupLabels, filters) : [];
+  const sorted = sortIssues(project.issues, settings.sort, project, settings.statusOrder);
+  const groups = buildGroups(project, settings.group, groupLabels, filters, settings.statusOrder);
+  const subGroups = subgrouped
+    ? buildGroups(project, settings.subgroup, groupLabels, filters, settings.statusOrder)
+    : [];
   const maps = useMaps(project);
 
   const { columns, gridTemplate, minWidth, alignTop } = resolveColumns(
@@ -201,7 +210,9 @@ export default function TableView({
   }
 
   // An ungrouped table with no issues holds only its add row.
-  if (items.every((it) => it.kind === 'add')) return <WorkItemsEmpty filters={filters} />;
+  if (items.every((it) => it.kind === 'add')) {
+    return <WorkItemsEmpty filters={filters} readOnly={readOnly} scoped={scoped} />;
+  }
 
   return (
     <BulkSelection project={project} issues={project.issues} readOnly={readOnly}>
